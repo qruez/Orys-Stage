@@ -1,0 +1,263 @@
+/* The editor wears the control window's ticket: stock-pink tags and a ticket-strip toolbar. */
+
+
+.editor {
+  --accent: oklch(0.8 0.09 20);
+  --accent-hover: oklch(0.85 0.075 20);
+  --accent-ink: oklch(0.2 0.025 20);
+  --accent-ink-2: oklch(0.38 0.06 20);
+  --ink: oklch(0.95 0.012 70);
+  --ink-2: oklch(0.75 0.016 50);
+  --panel: oklch(0.17 0.008 30);
+  --panel-2: oklch(0.215 0.01 30);
+  --panel-3: oklch(0.26 0.012 30);
+  --line: oklch(0.42 0.014 30);
+  --display: "Big Shoulders Display Variable", "Bahnschrift", sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  cursor: default;
+  user-select: none;
+}
+
+.editor ::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Dim the background slightly so the boxes read as the thing being edited. */
+.editor #background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: oklch(0 0 0 / 0.28);
+}
+
+.edit-box {
+  outline: 1.5px dashed oklch(0.95 0.012 70 / 0.7);
+  outline-offset: 0;
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.edit-box:focus-visible,
+.edit-box.is-dragging {
+  outline: 2px solid var(--accent);
+}
+
+.edit-box.is-dragging {
+  cursor: grabbing;
+}
+
+/* The now-playing card sits at the foot of its box: preview its shape there. */
+.vinyl-preview {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 34%;
+  border-radius: 1.2rem;
+  corner-shape: squircle;
+  background:
+    linear-gradient(90deg, oklch(0.62 0.2 15) 0 28%, transparent 28%),
+    linear-gradient(140deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.06));
+  background-size: 22% 70%, 100% 100%;
+  background-position: 6% 50%, 0 0;
+  background-repeat: no-repeat;
+  backdrop-filter: blur(18px);
+  border: 1px solid oklch(1 0 0 / 0.18);
+  box-shadow: 0 0.6rem 2rem oklch(0 0 0 / 0.45);
+}
+
+.lyrics-sample {
+  position: absolute;
+  inset: 0;
+}
+
+.lyrics-sample .lyrics-word {
+  opacity: 1;
+}
+
+.edit-label {
+  position: absolute;
+  inset-block-start: -1.9rem;
+  inset-inline-start: 0;
+  padding: 0.25rem 0.55rem 0.2rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 800 0.9rem/1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px oklch(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+#vinyl .edit-label {
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.edit-handle {
+  position: absolute;
+  inset-block-end: -7px;
+  inset-inline-end: -7px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ink), 0 1px 4px oklch(0 0 0 / 0.5);
+  cursor: nwse-resize;
+}
+
+#vinyl .edit-handle {
+  inset-block-end: 12%;
+  inset-inline-end: 12%;
+}
+
+/* A ticket strip: the pink stub names the scene, a perforation, then the actions. */
+.edit-toolbar {
+  position: fixed;
+  inset-block-end: 2.5rem;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 0.75rem 2.5rem -0.5rem oklch(0 0 0 / 0.6);
+}
+
+.edit-toolbar button {
+  align-self: center;
+  margin-inline-end: 0.4rem;
+  padding: 0.6rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: translate 0.1s ease-out;
+}
+
+.edit-toolbar #reset {
+  margin-inline-start: 0.6rem;
+}
+
+.edit-toolbar #save {
+  margin-inline-end: 0.6rem;
+}
+
+.edit-toolbar button:hover {
+  background: var(--panel-3);
+}
+
+.edit-toolbar button:active {
+  translate: 0 1px;
+}
+
+.edit-toolbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.edit-toolbar button.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.edit-toolbar button.is-primary:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.edit-hint {
+  position: fixed;
+  inset-block-end: 0.7rem;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: oklch(0.95 0.012 70 / 0.8);
+  text-shadow: 0 1px 3px oklch(0 0 0 / 0.7);
+}
+
+/* The active scene, drawn still: its backdrop with the figure where it rests. */
+#scene-preview {
+  display: none;
+  overflow: hidden;
+}
+
+.editor[data-scene] #scene-preview {
+  display: block;
+}
+
+#scene-backdrop {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+#scene-figure {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.editor[data-scene] #scene-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: oklch(0 0 0 / 0.28);
+}
+
+.edit-box[hidden] {
+  display: none;
+}
+
+/* Live previews of the widgets fill their boxes. */
+.edit-box .widget-preview {
+  position: absolute;
+  inset: 0;
+}
+
+.edit-scene {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-inline-size: 9rem;
+  max-inline-size: 16rem;
+  padding: 0.55rem 1.6rem 0.55rem 1rem;
+  background:
+    radial-gradient(circle 2.2px, var(--panel) 90%, transparent) right 0.45rem top 0 / 9px 9px repeat-y,
+    var(--accent);
+  color: var(--accent-ink);
+}
+
+.edit-scene-label {
+  color: var(--accent-ink-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.edit-scene strong {
+  overflow: hidden;
+  font: 800 1.35rem/1.05 var(--display);
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-box,
+  .edit-toolbar button {
+    transition: none;
+  }
+}

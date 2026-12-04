@@ -1,0 +1,3 @@
+[build]
+# Fewer parallel rustc jobs: on low-memory machines more can crash with STATUS_STACK_BUFFER_OVERRUN.
+jobs = 3

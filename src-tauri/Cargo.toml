@@ -1,0 +1,48 @@
+[package]
+name = "orystify"
+version = "0.1.0"
+description = "Spotify live wallpaper"
+authors = ["Orys Stage contributors"]
+license = "GPL-3.0-or-later"
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "orystify_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "json", "query"] }
+unicode-segmentation = "1.13.3"
+sha2 = "0.11.3"
+anyhow = "1.0.105"
+log = "0.4.35"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-autostart = "2.7.0"
+windows = { version = "0.101.0", features = ["Media_Control", "Foundation", "Foundation_Collections", "Storage_Streams", "Win32_Foundation", "Win32_Globalization", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_System_RemoteDesktop", "Win32_System_Power", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_System_Console", "Win32_System_WinRT", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp", "Win32_Security"] }
+rustfft = "6.4.1"
+windows-core = "0.101.0"
+wasapi = "0.28.0"
+
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

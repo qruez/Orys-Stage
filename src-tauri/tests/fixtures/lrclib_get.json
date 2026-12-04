@@ -1,0 +1,8 @@
+{
+  "id": 1,
+  "trackName": "Test Song",
+  "artistName": "Test Artist",
+  "albumName": "Test Album",
+  "duration": 200.0,
+  "syncedLyrics": "[00:01.00]First line\n[00:03.50]Second line"
+}

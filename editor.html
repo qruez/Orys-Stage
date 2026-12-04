@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orys Stage — Düzenleme</title>
+    <link rel="stylesheet" href="/src/styles/wallpaper.css" />
+    <link rel="stylesheet" href="/src/styles/editor.css" />
+    <script type="module" src="/src/editor.ts"></script>
+  </head>
+  <body class="editor">
+    <div id="background" class="layer"></div>
+    <div id="scene-preview" class="layer" aria-hidden="true">
+      <img id="scene-backdrop" alt="" />
+      <img id="scene-figure" alt="" />
+    </div>
+
+    <div id="vinyl" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.vinylAria" aria-label="Şimdi çalıyor kartı — sürükle veya ok tuşlarıyla taşı">
+      <div class="vinyl-preview" aria-hidden="true"></div>
+      <span class="edit-label" data-i18n="editor.vinyl">Şimdi çalıyor</span>
+      <span class="edit-handle" data-handle aria-hidden="true"></span>
+    </div>
+
+    <div id="lyrics" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.lyricsAria" aria-label="Sözler — sürükle veya ok tuşlarıyla taşı">
+      <div class="lyrics lyrics-sample" aria-hidden="true">
+        <p class="lyrics-line"><span class="lyrics-word is-in" data-i18n="editor.lyricsSample">Sözler burada akacak</span></p>
+      </div>
+      <span class="edit-label" data-i18n="editor.lyrics">Sözler</span>
+      <span class="edit-handle" data-handle aria-hidden="true"></span>
+    </div>
+
+    <div id="clock" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.clockAria" aria-label="Saat ve tarih — sürükle veya ok tuşlarıyla taşı" hidden>
+      <div class="widget-preview" aria-hidden="true"></div>
+      <span class="edit-label" data-i18n="editor.clock">Saat</span>
+      <span class="edit-handle" data-handle aria-hidden="true"></span>
+    </div>
+
+    <div id="nickname" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.nickAria" aria-label="İsim — sürükle veya ok tuşlarıyla taşı" hidden>
+      <div class="widget-preview" aria-hidden="true"></div>
+      <span class="edit-label" data-i18n="editor.nick">İsim</span>
+      <span class="edit-handle" data-handle aria-hidden="true"></span>
+    </div>
+
+    <div class="edit-toolbar" role="toolbar" data-i18n-attr="aria-label:editor.toolbar" aria-label="Düzenleme">
+      <span class="edit-scene"><span class="edit-scene-label" data-i18n="editor.editing">Düzenlenen</span><strong id="scene-name"></strong></span>
+      <button type="button" id="reset" data-i18n="editor.reset">Sahne düzenini sıfırla</button>
+      <button type="button" id="pick-bg" data-i18n="editor.background">Arka planı değiştir</button>
+      <button type="button" id="cancel" data-i18n="editor.cancel">İptal</button>
+      <button type="button" id="save" class="is-primary" data-i18n="editor.save">Kaydet</button>
+    </div>
+    <p class="edit-hint" data-i18n="editor.hint">Kutuları sürükle, köşeden boyutlandır. Ok tuşları taşır, Alt+ok boyutlandırır, Shift büyük adım atar. Esc iptal eder.</p>
+  </body>
+</html>

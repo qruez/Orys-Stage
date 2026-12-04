@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Now playing preview</title>
+<link rel="stylesheet" href="/src/styles/wallpaper.css">
+<style>
+  html, body { margin: 0; block-size: 100%; }
+  body { background: radial-gradient(circle at 30% 40%, #8a1a24, #1b0507 70%); }
+  #vinyl { position: absolute; left: 4vw; top: 40vh; inline-size: 30vw; block-size: 30vw; }
+</style>
+<div id="vinyl"></div>
+<script type="module">
+  import "@fontsource-variable/inter";
+  import { NowPlaying } from "/src/scene/nowPlaying.ts";
+  const card = new NowPlaying(document.getElementById("vinyl"));
+  card.setTrack({ title: "Blow", artist: "Kesha", album: "Cannibal", durationMs: 219_000 });
+  card.setPosition(74_000);
+  const c = document.createElement("canvas"); c.width = c.height = 300;
+  const x = c.getContext("2d"); const g = x.createLinearGradient(0, 0, 300, 300);
+  g.addColorStop(0, "#ff4d6d"); g.addColorStop(1, "#3a86ff"); x.fillStyle = g; x.fillRect(0, 0, 300, 300);
+  await card.setCover(c.toDataURL());
+  window.card = card;
+</script>
+</html>

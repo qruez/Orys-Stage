@@ -1,0 +1,19 @@
+[package]
+name = "orystify-tap"
+version = "0.1.0"
+description = "Loaded into Explorer through XAML Diagnostics: makes the taskbar background see-through"
+edition = "2024"
+
+[lib]
+name = "orystify_tap"
+crate-type = ["cdylib"]
+
+[dependencies]
+windows-core = "0.101.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+# Unwinding stays on: every entry point catches panics so Explorer never sees one.
+strip = true

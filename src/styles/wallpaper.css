@@ -1,0 +1,795 @@
+@import "@fontsource/chakra-petch/500-italic.css";
+@import "@fontsource-variable/tektur/wdth.css";
+@import "./widgets.css";
+
+/* Album-driven light colours. Registered so a track change cross-fades them. */
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(244 176 92);
+}
+
+@property --deep {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(22 16 12);
+}
+
+:root {
+  color-scheme: dark;
+  --accent: rgb(244 176 92);
+  --deep: rgb(22 16 12);
+  /* How strongly the lights burn: dimmer while paused or idle. */
+  --energy: 0.35;
+  transition: --accent 1.4s ease-in-out, --deep 1.4s ease-in-out;
+}
+
+body[data-playing] {
+  --energy: 1;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.layer {
+  position: fixed;
+  inset: 0;
+}
+
+.box {
+  position: fixed;
+}
+
+/* Lyrics */
+.lyrics {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  overflow: visible;
+}
+
+.lyrics-line,
+.lyrics-note,
+.lyrics-ghost {
+  grid-area: 1 / 1;
+}
+
+.lyrics-line {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--lyric-font, "Bricolage Grotesque Variable"), "Yu Gothic UI", "Segoe UI Variable", system-ui, sans-serif;
+  font-weight: 750;
+  /* Single-weight picks (Anton, Bebas) must not get a smeared fake bold. */
+  font-synthesis-weight: none;
+  font-size: clamp(1.25rem, min(7cqi, 38cqb), 5.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  white-space: pre-wrap;
+  color: oklch(0.98 0.01 90);
+  text-shadow: 0 0.04em 0.08em oklch(0 0 0 / 0.55), 0 0.12em 0.6em oklch(0 0 0 / 0.35);
+  font-kerning: normal;
+}
+
+/* Entrance styles (src/scene/lyricStyle.ts) also shape the type. */
+.lyrics-line[data-style="chorus"] .lyrics-word {
+  color: color-mix(in oklab, var(--accent) 22%, rgb(250 248 242));
+  text-shadow:
+    0 0 0.45em color-mix(in oklab, var(--accent) 70%, transparent),
+    0 0.04em 0.08em rgb(0 0 0 / 0.55);
+}
+
+.lyrics-line[data-style="punch"] {
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.lyrics-line[data-style="whisper"] {
+  font-size: 0.68em;
+  font-weight: 500;
+  font-style: italic;
+}
+
+.lyrics-line[data-style="drop"] {
+  font-weight: 800;
+}
+
+.lyrics-line.is-long {
+  font-size: clamp(1rem, min(4.6cqi, 26cqb), 3.6rem);
+}
+
+/* Rare very long lines: smallest tier, and never spill outside the box. */
+.lyrics-line.is-xlong {
+  font-size: clamp(0.85rem, min(3.2cqi, 18cqb), 2.4rem);
+  max-block-size: 100cqb;
+  overflow: clip;
+}
+
+.lyrics-word {
+  display: inline-block;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lyrics-note {
+  width: clamp(1.5rem, 18cqb, 3rem);
+  color: oklch(0.98 0.01 90 / 0.7);
+  filter: drop-shadow(0 0.1em 0.3em oklch(0 0 0 / 0.45));
+  opacity: 0;
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lyrics-note.is-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics-note.is-visible {
+    /* Finite on purpose: an idle wallpaper must not keep the compositor busy forever. */
+    animation: lyrics-note-breathe 2.4s ease-in-out 5 alternate;
+  }
+}
+
+@keyframes lyrics-note-breathe {
+  from {
+    scale: 1;
+    opacity: 0.55;
+  }
+
+  to {
+    scale: 1.08;
+    opacity: 1;
+  }
+}
+
+#background {
+  background: radial-gradient(120% 90% at 30% 20% in oklab, color-mix(in oklab, var(--deep) 70%, rgb(40 36 32)), rgb(10 9 8));
+}
+
+/* Atmosphere: soft album-coloured light pools over the user's background. */
+#atmosphere {
+  isolation: isolate;
+  pointer-events: none;
+  opacity: calc(0.45 + 0.55 * var(--energy));
+  transition: opacity 1.6s ease-in-out;
+}
+
+.beam {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: translate, scale, opacity;
+}
+
+.beam-a {
+  inset-block-start: -25%;
+  inset-inline-start: -15%;
+  inline-size: 70vmax;
+  block-size: 70vmax;
+  background: radial-gradient(closest-side in oklab, color-mix(in oklab, var(--accent) 55%, transparent), transparent);
+  opacity: 0.55;
+}
+
+.beam-b {
+  inset-block-end: -35%;
+  inset-inline-end: -20%;
+  inline-size: 80vmax;
+  block-size: 80vmax;
+  background: radial-gradient(closest-side in oklab, color-mix(in oklab, var(--accent) 35%, var(--deep)), transparent);
+  opacity: 0.45;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 100% at 50% 45% in oklab, transparent 55%, color-mix(in oklab, var(--deep) 85%, black));
+}
+
+/* Halos behind the turntable and the lyrics. */
+#lyrics::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: calc(0.25 + 0.6 * var(--energy));
+  transition: opacity 1.6s ease-in-out;
+}
+
+#lyrics::before {
+  inset: -60% -12%;
+  background: radial-gradient(closest-side in oklab, color-mix(in oklab, var(--deep) 75%, transparent), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-playing] .beam-a { animation: beam-drift-a 26s ease-in-out infinite alternate; }
+  body[data-playing] .beam-b { animation: beam-drift-b 34s ease-in-out infinite alternate; }
+}
+
+/* The wallpaper is hidden (fullscreen app, locked): every light holds still. */
+body.is-paused .beam {
+  animation-play-state: paused;
+}
+
+@keyframes beam-drift-a {
+  to { translate: 12vmax 8vmax; scale: 1.15; }
+}
+
+@keyframes beam-drift-b {
+  to { translate: -10vmax -6vmax; scale: 0.9; }
+}
+
+.bg-media {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@starting-style {
+  .bg-media { opacity: 0; }
+}
+
+.bg-media.is-leaving { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-media { transition-duration: 0.2s; }
+}
+
+/* ---- Now playing card (src/scene/nowPlaying.ts) ----
+   A liquid-glass notification at the foot of the #vinyl box: cover, title, artist, a progress
+   line in the song's colour and the time. Pressed, it opens the player (data-open): previous,
+   play/pause, next, volume and search, and grows upward. Squircle corners, a specular edge,
+   no hard lines. Sizes follow the box (container units), so the editor's box size sets the size. */
+#vinyl {
+  container-type: size;
+  display: grid;
+  align-items: end;
+}
+
+.now-playing {
+  --pad: 4.2cqi;
+  --rail: 1.1cqi;
+  position: relative;
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto;
+  column-gap: 4.2cqi;
+  padding: var(--pad);
+  border-radius: 9cqi;
+  corner-shape: squircle;
+  color: rgb(255 255 255);
+  font-family: "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  pointer-events: auto;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.2), transparent 55%),
+    linear-gradient(160deg in oklab, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.03) 70%),
+    color-mix(in oklab, var(--deep) 34%, transparent);
+  backdrop-filter: blur(28px) saturate(1.9) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06),
+    0 2cqi 7cqi rgb(0 0 0 / 0.38),
+    0 0 14cqi color-mix(in oklab, var(--accent) 22%, transparent);
+  transition: opacity 0.6s ease, translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+}
+
+/* The light catching the glass edge: bright top-left, dim middle, a glint bottom-right. */
+.now-playing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  corner-shape: squircle;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.08) 38%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.34));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.now-playing[data-state="idle"] { opacity: 0; translate: 0 4cqi; pointer-events: none; }
+.now-playing[data-state="paused"] { filter: saturate(0.6) brightness(0.85); }
+.now-playing[data-open="true"] { --rail: 1.8cqi; row-gap: 0.6cqi; }
+
+.np-top { display: contents; }
+
+.now-playing-cover {
+  grid-row: 1 / span 3;
+  align-self: center;
+  inline-size: 24cqi;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 5cqi;
+  corner-shape: squircle;
+  background: color-mix(in oklab, var(--accent) 35%, rgb(20 20 24));
+  box-shadow: 0 1cqi 3cqi rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.now-playing[data-no-cover] .now-playing-cover { opacity: 0.5; }
+
+.now-playing-text { grid-column: 2; min-inline-size: 0; display: grid; gap: 1.1cqi; align-self: end; }
+
+.now-playing-title,
+.now-playing-artist,
+.now-playing-time { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.now-playing-title { font-size: 6.2cqi; font-weight: 700; letter-spacing: -0.01em; }
+.now-playing-artist { font-size: 4.6cqi; font-weight: 500; color: rgb(255 255 255 / 0.68); }
+
+/* The line itself is thin; the element is taller so it is easy to hit. */
+.now-playing-bar {
+  grid-column: 2;
+  position: relative;
+  block-size: 6cqi;
+  cursor: pointer;
+}
+
+.now-playing-bar::before,
+.now-playing-fill {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: var(--rail);
+  translate: 0 -50%;
+  border-radius: 1cqi;
+  transition: block-size 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.now-playing-bar::before { background: rgb(255 255 255 / 0.18); }
+
+.now-playing-fill {
+  transform-origin: left center;
+  scale: 0 1;
+  background: color-mix(in oklab, var(--accent) 75%, white);
+}
+
+.now-playing-bar[data-hot],
+.now-playing-bar[data-dragging] { --rail: 2.4cqi; }
+
+.now-playing-time {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: 3.6cqi;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.6);
+}
+
+/* The player part: only present while open (display flips with data-open so Flip sees it). */
+.np-more { display: none; grid-column: 1 / -1; padding-block-start: 3cqi; gap: 4cqi; }
+.now-playing[data-open="true"] .np-more { display: grid; }
+
+.np-transport { display: flex; justify-content: center; align-items: center; gap: 7cqi; }
+
+.np-button {
+  display: grid;
+  place-items: center;
+  inline-size: 13cqi;
+  block-size: 13cqi;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  cursor: pointer;
+  transition: background-color 0.2s ease, scale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.np-button svg {
+  inline-size: 52%;
+  block-size: 52%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.np-button svg .fill { fill: currentColor; }
+
+.np-button:hover,
+.np-button[data-hot] { background: rgb(255 255 255 / 0.24); scale: 1.06; }
+.np-button:active,
+.np-button[data-pressed] { scale: 0.92; }
+
+.np-button.is-main {
+  inline-size: 19cqi;
+  block-size: 19cqi;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.06)),
+    color-mix(in oklab, var(--accent) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1.5cqi 5cqi color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+.np-button.is-main:hover,
+.np-button.is-main[data-hot] { background:
+  linear-gradient(160deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1)),
+  color-mix(in oklab, var(--accent) 65%, transparent); }
+
+.np-button .i-pause,
+.np-button[data-playing="true"] .i-play { display: none; }
+.np-button[data-playing="true"] .i-pause { display: block; }
+.np-button.is-main svg { inline-size: 46%; block-size: 46%; }
+
+.np-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 3.5cqi; }
+.np-icon { display: grid; place-items: center; inline-size: 6cqi; color: rgb(255 255 255 / 0.7); }
+.np-icon svg { inline-size: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.np-button.is-search { inline-size: 11cqi; block-size: 11cqi; }
+
+.np-volume { position: relative; block-size: 8cqi; cursor: pointer; --rail: 1.6cqi; }
+.np-volume::before,
+.np-volume-fill {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: var(--rail);
+  translate: 0 -50%;
+  border-radius: 1cqi;
+  transition: block-size 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.np-volume::before { background: rgb(255 255 255 / 0.18); }
+.np-volume-fill { transform-origin: left center; scale: 0.5 1; background: rgb(255 255 255 / 0.9); }
+.np-volume[data-hot],
+.np-volume[data-dragging] { --rail: 2.4cqi; }
+
+@media (prefers-reduced-motion: reduce) {
+  .now-playing { transition-duration: 0.2s; }
+  .np-button,
+  .now-playing-bar::before,
+  .now-playing-fill,
+  .np-volume::before,
+  .np-volume-fill { transition: none; }
+}
+
+/* ---- Scenes (src/scenes): depth layers, lyric depth slots, sparks ---- */
+#scene { z-index: 1; pointer-events: none; }
+.scene-layer { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.scene-back { z-index: 1; }
+#atmosphere { z-index: 2; }
+#lyrics { z-index: 5; }
+#vinyl { z-index: 6; }
+#embers { z-index: 7; pointer-events: none; overflow: hidden; --energy: 0; --kick: 0; }
+
+/* A scene paints its own background; the user's image/video rests underneath. */
+body[data-scene] #background { visibility: hidden; }
+/* Depth scenes bring their own light clips; the CSS beams would be two more full-screen blends. */
+body[data-scene] .beam { display: none; }
+
+/* Lyrics behind the figure: between the back and front scene canvases. */
+body[data-scene] #lyrics[data-depth="behind"] { z-index: 3; }
+body[data-scene] .scene-front { z-index: 4; position: fixed; }
+body[data-scene] .scene-back { position: fixed; }
+
+/* Edit-style lines read heavier, like music-edit captions. */
+.lyrics-line[data-style="hammer"],
+.lyrics-line[data-style="collide"],
+.lyrics-line[data-style="launch"] {
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+
+.lyrics-line[data-style="collide"] .lyrics-word {
+  color: color-mix(in oklab, var(--accent) 30%, rgb(250 246 236));
+  text-shadow:
+    0 0 0.4em color-mix(in oklab, var(--accent) 75%, transparent),
+    0 0.04em 0.08em rgb(0 0 0 / 0.6);
+}
+
+.ember {
+  position: absolute;
+  inset-block-end: -2vh;
+  inset-inline-start: var(--x);
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 230 170), color-mix(in oklab, var(--accent) 80%, transparent) 60%, transparent);
+  mix-blend-mode: screen;
+  opacity: calc(0.25 + 0.6 * var(--energy));
+  will-change: translate, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ember { animation: ember-rise var(--dur) linear var(--delay) infinite; }
+}
+
+body.is-paused .ember { animation-play-state: paused; }
+
+@keyframes ember-rise {
+  0% { translate: 0 0; scale: 1; }
+  100% { translate: var(--drift) -110vh; scale: 0.3; }
+}
+
+/* ---- Stacked edit lyrics (src/scene/stackLayout.ts) ----
+   A line becomes rows of words at four sizes, set like a poster: each row is scaled to span the
+   lyrics box (--row-fit, measured once per line in lyrics.ts), and the whole stack shrinks
+   (--fit) when it would be taller than the box. Display words: Tektur, heavy and condensed;
+   connectors: Chakra Petch italic, small, in the accent colour. */
+.lyrics-line.is-stack {
+  --fit: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqi;
+  inline-size: 100%;
+  font-family: var(--lyric-font, "Tektur Variable"), "Segoe UI Variable", system-ui, sans-serif;
+  font-size: 1cqi;
+  line-height: 0.88;
+  text-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.lyrics-row {
+  --row-fit: 1;
+  display: flex;
+  align-items: baseline;
+  inline-size: max-content;
+  /* No gap here: the row's own font-size is the tiny base unit, so an em gap would
+     vanish next to words 5-15x bigger ("IONLY"). Words space themselves below. */
+  gap: 0;
+  font-size: calc(var(--row-fit) * var(--fit) * 1cqi);
+}
+
+.lyrics-row > .lyrics-word { text-box: trim-both cap alphabetic; }
+/* A word space in the word's own size; a small word next to a big one uses the bigger. */
+.lyrics-row > .lyrics-word + .lyrics-word { margin-inline-start: 0.26em; }
+.lyrics-row > .lyrics-word[data-tier="s"] + .lyrics-word { margin-inline-start: 0.2em; }
+.lyrics-row[data-align="start"] { align-self: flex-start; }
+.lyrics-row[data-align="center"] { align-self: center; }
+.lyrics-row[data-align="end"] { align-self: flex-end; }
+
+.is-stack .lyrics-word {
+  --size: 7.5;
+  font-size: calc(var(--size) * 1em);
+  font-weight: 850;
+  font-stretch: 78%;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.55);
+}
+
+.is-stack .lyrics-word[data-tier="s"] {
+  --size: 4.6;
+  font-family: "Chakra Petch", "Segoe UI Variable", system-ui, sans-serif;
+  font-weight: 500;
+  font-style: italic;
+  font-stretch: normal;
+  text-transform: none;
+  color: color-mix(in oklab, var(--accent) 60%, rgb(250 246 236));
+}
+
+.is-stack .lyrics-word[data-tier="m"] { --size: 8; font-weight: 750; }
+.is-stack .lyrics-word[data-tier="l"] { --size: 11; }
+
+.is-stack .lyrics-word[data-tier="xl"] {
+  --size: 15;
+  font-weight: 900;
+  font-stretch: 75%;
+  color: rgb(255 250 240);
+  text-shadow:
+    0 0 0.16em color-mix(in oklab, var(--accent) 80%, transparent),
+    0 0.04em 0.12em rgb(0 0 0 / 0.6);
+}
+
+/* ---- Instagram look (data-motion="instagram", the default) ----
+   A left-aligned block like Instagram's lyric sticker: one heavy sans, all caps, strong words
+   big and connectors small, in plain lines. No cap-height trim: Turkish İ Ö Ü marks would
+   reach into the row above. The last strong word sits huge and faint behind (lyric-edit ghost). */
+.lyrics-ghost {
+  z-index: -1;
+  font-family: var(--lyric-font, "Inter Variable"), "Segoe UI Variable", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 24cqi;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--accent) 30%, white);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-motion="instagram"] .lyrics-line.is-stack {
+  justify-self: start;
+  gap: 0;
+  font-family: var(--lyric-font, "Inter Variable"), "Segoe UI Variable", system-ui, sans-serif;
+  line-height: 1;
+}
+
+[data-motion="instagram"] .lyrics-row {
+  align-self: flex-start;
+}
+
+[data-motion="instagram"] .lyrics-row > .lyrics-word { text-box: none; }
+
+[data-motion="instagram"] .is-stack .lyrics-word,
+[data-motion="instagram"] .is-stack .lyrics-word[data-tier] {
+  font-family: inherit;
+  font-weight: 800;
+  font-style: normal;
+  font-stretch: normal;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: rgb(255 255 255);
+  text-shadow: 0 0.03em 0.18em rgb(0 0 0 / 0.45);
+}
+
+[data-motion="instagram"] .is-stack .lyrics-word[data-tier="s"] { --size: 5; }
+[data-motion="instagram"] .is-stack .lyrics-word[data-tier="m"] { --size: 7; }
+[data-motion="instagram"] .is-stack .lyrics-word[data-tier="l"] { --size: 9.5; }
+
+/* Sung strong words glow faintly in the song's colour. */
+[data-motion="instagram"] .is-stack .lyrics-word[data-tier="xl"] {
+  --size: 13;
+  font-weight: 900;
+  text-shadow:
+    0 0 0.22em color-mix(in oklab, var(--accent) 55%, transparent),
+    0 0.03em 0.18em rgb(0 0 0 / 0.45);
+}
+
+/* The bar's accented word (src/scene/emphasis.ts): the lyric-edit move of one thin italic
+   serif word inside heavy sans. Brighter than the rest, with the song's colour around it.
+   Serif italics read small next to caps, so it is set a little larger. */
+.lyrics[data-motion] .lyrics-line .lyrics-word.is-accent {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgb(255 255 255);
+  font-size: calc(var(--size, 1) * 1.14em);
+  text-shadow:
+    0 0 0.3em color-mix(in oklab, var(--accent) 70%, transparent),
+    0 0 0.08em rgb(255 255 255 / 0.6);
+}
+
+/* ---- Song sections (src/scene/section.ts, set per line as data-section) ----
+   Calm (kicks and bass dropped away): plain writing, every word the same size, no ghost.
+   Hook (the song at full force): two copies of each word grow and fade behind it, the
+   lyric-edit echo; the big ghost word behind the block is stronger too (lyrics.ts). */
+.lyrics .is-stack[data-section="calm"] .lyrics-word[data-tier] { --size: 8; }
+
+.lyrics .is-stack[data-section="hook"] .lyrics-word.is-echo { position: relative; }
+
+.lyrics .is-stack[data-section="hook"] .lyrics-word.is-echo::before,
+.lyrics .is-stack[data-section="hook"] .lyrics-word.is-echo::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: color-mix(in oklab, var(--accent) 60%, white);
+  text-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics .is-stack[data-section="hook"] .lyrics-word.is-echo::before {
+    animation: lyrics-echo 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+  }
+  .lyrics .is-stack[data-section="hook"] .lyrics-word.is-echo::after {
+    animation: lyrics-echo 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.17s both;
+  }
+}
+
+@keyframes lyrics-echo {
+  from { opacity: 0.5; scale: 1; }
+  to { opacity: 0; scale: 1.45; }
+}
+
+/* ---- Bass pressure (src/scenes/stage.ts sets --bass and --kick on #atmosphere at ~30 Hz) ----
+   Low end swells a warm bloom up from the floor; each kick pushes it and pulls the vignette in,
+   so the room seems to compress. The kick decays exponentially: one push, never a strobe. */
+#atmosphere { --bass: 0; --kick: 0; }
+
+.pressure {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(70% 50% at 50% 105% in oklab, color-mix(in oklab, var(--accent) 75%, transparent), transparent),
+    radial-gradient(40% 30% at 50% 50% in oklab, color-mix(in oklab, var(--accent) 22%, transparent), transparent);
+  opacity: 0;
+  will-change: opacity, scale;
+}
+
+body[data-scene] .pressure {
+  opacity: calc(0.1 + 0.35 * var(--bass) + 0.5 * var(--kick));
+  scale: calc(1 + 0.06 * var(--kick));
+}
+
+body[data-scene] .vignette {
+  scale: calc(1.1 - 0.1 * var(--kick));
+  will-change: scale;
+}
+
+/* ---- Effect clips (src/scenes/vfx.ts): rendered on black, lifted out with screen blending ---- */
+.vfx {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Between the back canvas (1) and the figure (4): the light is behind the figure. */
+.vfx-rays { z-index: 2; opacity: 0.4; }
+.vfx-shock { z-index: 2; opacity: 0; }
+
+/* The drop surge replaces the whole frame for a few seconds, then hands back. */
+.vfx-surge {
+  z-index: 5;
+  mix-blend-mode: normal;
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vfx-surge.is-on { opacity: 1; }
+
+/* Sparks: the whole spark layer screens over the scene, so the clip's black disappears. */
+body[data-scene] #embers { mix-blend-mode: screen; }
+.vfx-embers { opacity: calc(0.35 + 0.45 * var(--energy)); }
+
+/* A colour word ("mavi", "lacivert") is drawn in its own colour: the cover's tint must not
+   turn the blue sea red. Last in the file so it wins over the tier and accent colours. */
+.lyrics .lyrics-line .lyrics-word[data-hue],
+.lyrics .lyrics-line .lyrics-word[data-hue].is-accent {
+  color: var(--hue);
+  text-shadow: 0 0 0.32em color-mix(in oklab, var(--hue) 75%, transparent);
+}
+
+/* ---- Word cues (src/scene/wordCues.ts): a tinted copy of the word, faded in by the effect ---- */
+.lyrics-word[data-cue] .cue-inner {
+  position: relative;
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.lyrics-word[data-cue] .cue-fx {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.lyrics-word[data-cue="ignite"] .cue-fx {
+  background-image: linear-gradient(to top, oklch(0.62 0.24 28), oklch(0.78 0.19 55) 55%, oklch(0.95 0.12 95));
+  filter: drop-shadow(0 0 0.28em oklch(0.7 0.22 40 / 0.8));
+}
+
+.lyrics-word[data-cue="hush"] .cue-fx {
+  background-image: linear-gradient(oklch(0.8 0.04 260), oklch(0.62 0.05 260));
+}
+
+.lyrics-word[data-cue="freeze"] .cue-fx {
+  background-image: linear-gradient(oklch(0.97 0.03 220), oklch(0.78 0.12 225));
+  filter: drop-shadow(0 0 0.22em oklch(0.85 0.1 225 / 0.8));
+}
+
+.lyrics-word[data-cue="pulse"] .cue-fx {
+  background-image: linear-gradient(oklch(0.72 0.22 12), oklch(0.58 0.24 20));
+  filter: drop-shadow(0 0 0.25em oklch(0.65 0.24 15 / 0.7));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-word[data-cue] .cue-fx { display: none; }
+}

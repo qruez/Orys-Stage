@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Live scene preview</title>
+<link rel="stylesheet" href="/src/styles/wallpaper.css">
+<style>html, body { margin: 0; block-size: 100%; background: #000; } #scene { position: fixed; inset: 0; }</style>
+<body data-scene="faded">
+<div id="scene"></div>
+<script type="module">
+  import { SCENES } from "/src/scenes/scenes.ts";
+  import { LiveScene } from "/src/scenes/live/liveScene.ts";
+  const id = new URLSearchParams(location.search).get("scene") ?? "faded";
+  const scene = new LiveScene(document.getElementById("scene"), SCENES[id].live);
+  scene.setColour(null, 0);
+  window.scene = scene;
+</script>
+</html>

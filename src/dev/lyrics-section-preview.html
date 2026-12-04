@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Lyric sections preview</title>
+<link rel="stylesheet" href="/src/styles/wallpaper.css">
+<style>
+  html, body { margin: 0; block-size: 100%; }
+  body { --accent: rgb(255 77 109); --deep: rgb(40 8 14); background: radial-gradient(circle at 30% 40%, #5a1420, #120406 70%); }
+  .box { position: absolute; inset-block: 15vh; inline-size: 44vw; }
+  #calm { inset-inline-start: 3vw; }
+  #hook { inset-inline-end: 3vw; }
+  label { position: absolute; inset-block-start: 4vh; color: #fff8; font: 600 14px system-ui; }
+</style>
+<label style="left:3vw">calm</label><label style="right:3vw">hook</label>
+<div id="calm" class="box"></div>
+<div id="hook" class="box"></div>
+<script type="module">
+  import { LyricsView } from "/src/scene/lyrics.ts";
+  const text = "I only call you when it's half past five";
+  const words = text.split(" ").map((w, i) => ({ start_ms: i * 250, text: w }));
+  function run(id, section) {
+    const view = new LyricsView(document.getElementById(id));
+    view.setEditMode(true);
+    view.setSection(section);
+    view.setLines([{ start_ms: 0, end_ms: 9000, text, words }]);
+    const t0 = performance.now();
+    const loop = () => { const ms = performance.now() - t0; view.tick(ms); if (ms < 3000) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  window.go = () => { for (const b of document.querySelectorAll(".box")) b.replaceChildren(); run("calm", "calm"); run("hook", "hook"); };
+  go();
+</script>
+</html>

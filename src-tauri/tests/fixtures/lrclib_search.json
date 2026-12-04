@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "trackName": "Test Song",
+    "artistName": "Test Artist",
+    "albumName": "Test Album",
+    "duration": 200.0,
+    "syncedLyrics": "[00:01.00]First line\n[00:03.50]Second line"
+  },
+  {
+    "id": 2,
+    "trackName": "Test Song",
+    "artistName": "Test Artist",
+    "albumName": "Test Album",
+    "duration": 201.5,
+    "syncedLyrics": "[00:01.50]Alternate first line\n[00:04.00]Alternate second line"
+  },
+  {
+    "id": 3,
+    "trackName": "Test Song",
+    "artistName": "Test Artist",
+    "albumName": "Test Album",
+    "duration": 200.2,
+    "syncedLyrics": null
+  }
+]

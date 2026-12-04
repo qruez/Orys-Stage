@@ -1,0 +1,657 @@
+@import "./widgets.css";
+
+/*
+ * The control window as a gig ticket: a stub in pink ticket stock reads back what the desktop
+ * shows now, a perforation tears it off, and the controls sit below on venue charcoal.
+ * WebView2 only (evergreen Chromium): base-select, :has(), oklch and text-box need no fallbacks.
+ */
+
+:root {
+  color-scheme: dark;
+  --ground: oklch(0.17 0.008 30);
+  --ground-2: oklch(0.215 0.01 30);
+  --ground-3: oklch(0.26 0.012 30);
+  --deep: oklch(0.125 0.007 30);
+  --line: oklch(0.31 0.012 30);
+  --line-strong: oklch(0.42 0.014 30);
+  --ink: oklch(0.95 0.012 70);
+  --ink-2: oklch(0.75 0.016 50);
+  --stock: oklch(0.8 0.09 20);
+  --stock-hover: oklch(0.85 0.075 20);
+  --stock-shade: oklch(0.72 0.1 20);
+  --stock-ink: oklch(0.2 0.025 20);
+  --stock-ink-2: oklch(0.38 0.06 20);
+  --error: oklch(0.8 0.13 45);
+  --display: "Big Shoulders Display Variable", "Bahnschrift", sans-serif;
+  --text: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --radius: 6px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  block-size: 100%;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 0.875rem/1.45 var(--text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+::selection {
+  background: var(--stock);
+  color: var(--stock-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--stock);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---- The stub ---- */
+.stub {
+  padding: 0.35rem 0.35rem 0.55rem 1.25rem;
+  background: var(--stock);
+  color: var(--stock-ink);
+}
+
+.stub :focus-visible {
+  outline-color: var(--stock-ink);
+}
+
+.stub-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2.25rem;
+}
+
+.wordmark {
+  margin-inline-end: auto;
+  font: 800 1.05rem/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.chrome-button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--stock-ink);
+  cursor: pointer;
+}
+
+.chrome-button svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.chrome-button:hover {
+  background: var(--stock-shade);
+}
+
+.chrome-button.is-close:hover {
+  background: oklch(0.55 0.2 25);
+  color: oklch(0.98 0.01 70);
+}
+
+.stub-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+  margin: 0.35rem 0.9rem 0 0;
+}
+
+.stub-field {
+  min-inline-size: 0;
+}
+
+.stub-field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.stub-field + .stub-field:not(.is-wide):last-child {
+  padding-inline-start: 1rem;
+  border-inline-start: 1px dashed var(--stock-ink-2);
+}
+
+.stub-field dt {
+  color: var(--stock-ink-2);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stub-field dd {
+  margin: 0.1rem 0 0;
+  overflow: hidden;
+  font: 800 1.4rem/1.05 var(--display);
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stub-field.is-wide dd {
+  font-size: 2.1rem;
+}
+
+/* The perforation: punched holes across the stock, half-moon notches at both edges. */
+.tear {
+  block-size: 1.1rem;
+  background:
+    radial-gradient(circle 0.55rem at 0 50%, var(--ground) 96%, transparent) no-repeat,
+    radial-gradient(circle 0.55rem at 100% 50%, var(--ground) 96%, transparent) no-repeat,
+    radial-gradient(circle 2.4px, var(--ground) 90%, transparent) center / 10px 100% repeat-x,
+    var(--stock);
+}
+
+.status {
+  margin: 0;
+  padding: 0.5rem 1.25rem 0;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status.is-error {
+  color: var(--error);
+}
+
+/* ---- Controls ---- */
+main {
+  overflow-y: auto;
+  padding: 0.25rem 1.25rem 1.5rem;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+section {
+  padding-block: 1.25rem 0.9rem;
+}
+
+section + section {
+  border-block-start: 1px solid var(--line);
+}
+
+h2 {
+  margin: 0 0 0.6rem;
+  font: 800 1.3rem/1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.note {
+  margin: 0.35rem 0 0;
+  max-inline-size: 60ch;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  text-wrap: pretty;
+}
+
+/* Label and control share a row. */
+.row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.6rem;
+  padding-block: 0.2rem;
+}
+
+.row-label {
+  color: var(--ink-2);
+}
+
+.row.is-toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  cursor: pointer;
+}
+
+.row.is-toggle .row-label {
+  display: grid;
+  color: var(--ink);
+}
+
+.row.is-toggle small {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+/* ---- Scenes ---- */
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.scene-tile {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ground-2);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+  cursor: pointer;
+  transition: translate 0.2s var(--ease);
+}
+
+.scene-tile input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scene-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--deep);
+}
+
+.scene-art img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.scene-art .scene-figure {
+  position: absolute;
+  inline-size: auto;
+  translate: -50% -50%;
+  object-fit: contain;
+}
+
+.scene-tile > span:last-child {
+  padding: 0.4rem 0.65rem 0.45rem;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.scene-tile:hover {
+  translate: 0 -2px;
+  outline-color: var(--line-strong);
+}
+
+.scene-tile:has(input:checked) {
+  outline: 2px solid var(--stock);
+}
+
+.scene-tile:has(input:checked) > span:last-child {
+  background: var(--stock);
+  color: var(--stock-ink);
+}
+
+.scene-tile:has(input:focus-visible) {
+  outline: 2px solid var(--stock);
+  outline-offset: 2px;
+}
+
+/* ---- Text input and selects ---- */
+input[type="text"],
+select {
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-2);
+  caret-color: var(--stock);
+}
+
+input[type="text"]::placeholder {
+  color: oklch(0.62 0.014 50);
+}
+
+input[type="text"]:hover,
+select:hover {
+  border-color: var(--line-strong);
+}
+
+input[type="text"]:focus-visible {
+  outline-offset: 0;
+  border-color: var(--stock);
+}
+
+select,
+::picker(select) {
+  appearance: base-select;
+}
+
+select {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+select::picker-icon {
+  color: var(--ink-2);
+}
+
+::picker(select) {
+  max-block-size: 18rem;
+  margin-block: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--ground-2);
+  color: var(--ink);
+  box-shadow: 0 14px 32px -8px oklch(0 0 0 / 0.6);
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+option {
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+option:hover,
+option:focus-visible {
+  outline: none;
+  background: var(--ground-3);
+}
+
+option:checked {
+  background: var(--stock);
+  color: var(--stock-ink);
+  font-weight: 600;
+}
+
+option::checkmark {
+  color: currentColor;
+}
+
+/* ---- Segmented choices ---- */
+.segmented {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground-2);
+}
+
+.segmented label {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding: 0.35rem 0.4rem;
+  border-radius: 4px;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented label:hover {
+  background: var(--ground-3);
+  color: var(--ink);
+}
+
+.segmented label:has(input:checked) {
+  background: var(--stock);
+  color: var(--stock-ink);
+  font-weight: 600;
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--stock);
+  outline-offset: 1px;
+}
+
+/* ---- Nickname ---- */
+.nick-stage {
+  margin-block-end: 0.4rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  /* A floor light in the stock's hue: the name stands on a small stage. */
+  background:
+    radial-gradient(90% 130% at 50% 135%, oklch(0.8 0.09 20 / 0.16), transparent 70%),
+    var(--deep);
+}
+
+#nick-preview {
+  position: relative;
+  block-size: 4.5rem;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.swatch {
+  position: relative;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.3);
+  cursor: pointer;
+  transition: scale 0.18s var(--ease);
+}
+
+.swatch input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch span {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.swatch:hover {
+  scale: 1.1;
+}
+
+.swatch:has(input:checked),
+.swatch.is-custom.is-on {
+  box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--stock);
+}
+
+.swatch:has(input:focus-visible),
+.swatch.is-custom:has(input:focus-visible) {
+  outline: 2px solid var(--stock);
+  outline-offset: 5px;
+}
+
+.swatch.is-custom {
+  overflow: hidden;
+  background: var(--ground-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.swatch.is-custom::before,
+.swatch.is-custom::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 0.65rem;
+  block-size: 1.5px;
+  background: var(--ink-2);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.swatch.is-custom::after {
+  rotate: 90deg;
+}
+
+.swatch.is-custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ---- Switches: this WebView2 has no native [switch] yet, so the checkbox is drawn. ---- */
+input[type="checkbox"][switch] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: 2.4rem;
+  block-size: 1.4rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--ground-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+
+input[type="checkbox"][switch]::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem auto auto 0.2rem;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: var(--ink-2);
+  transition: translate 0.22s var(--ease);
+}
+
+input[type="checkbox"][switch]:checked {
+  background: var(--stock);
+  box-shadow: none;
+}
+
+input[type="checkbox"][switch]:checked::before {
+  background: var(--stock-ink);
+  translate: 1rem 0;
+}
+
+/* ---- Buttons ---- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.6rem;
+}
+
+.button {
+  min-block-size: 2.25rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--ground-2);
+  font-weight: 600;
+  cursor: pointer;
+  transition: translate 0.1s var(--ease);
+}
+
+.button:hover {
+  background: var(--ground-3);
+}
+
+.button:active {
+  translate: 0 1px;
+}
+
+.button.is-primary {
+  border-color: var(--stock);
+  background: var(--stock);
+  color: var(--stock-ink);
+}
+
+.button.is-primary:hover {
+  border-color: var(--stock-hover);
+  background: var(--stock-hover);
+}
+
+.button[aria-pressed="true"] {
+  border-color: var(--stock);
+  color: var(--stock);
+}
+
+.button.is-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.button.is-quiet:hover {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  .scene-tile:hover,
+  .swatch:hover {
+    translate: none;
+    scale: none;
+  }
+}
+
+/* The "own background" tile before a picture is chosen: a drawn frame in the stock's hue. */
+.scene-art:has(.own-icon) {
+  display: grid;
+  place-items: center;
+}
+
+.own-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  fill: none;
+  stroke: var(--stock);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}

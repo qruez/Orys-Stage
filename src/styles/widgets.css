@@ -1,0 +1,148 @@
+/* ---- Clock and nickname widgets (src/scene/clock.ts, src/scene/nickname.ts) ---- */
+
+.clock,
+.nickname {
+  container-type: size;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.clock[hidden],
+.nickname[hidden] {
+  display: none;
+}
+
+/* The weekday in drawn, wide-set letters, the date and the time under it, all centred:
+   one stack that scales with its box (container units). */
+.clock {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3.4cqi;
+  text-align: center;
+  color: oklch(0.99 0.005 250);
+  font-family: "League Spartan Variable", "Segoe UI Variable Display", system-ui, sans-serif;
+}
+
+.clock-day { inline-size: 100%; padding-block: 1.6cqi; }
+
+.clock-day-text {
+  display: flex;
+  justify-content: center;
+  /* One line, as large as the width allows but never taller than the box budget. */
+  font-family: "Anurati", "League Spartan Variable", sans-serif;
+  font-size: min(10.5cqi, calc(92cqi / (var(--n, 8) * 1.18)));
+  line-height: 1;
+  letter-spacing: 0.18em;
+  margin-inline-end: -0.18em;
+  text-shadow: 0 0.4cqi 1.4cqi oklch(0 0 0 / 0.4);
+}
+
+.clock-day-letter { position: relative; }
+
+/* Marks for the Turkish letters Anurati does not have. */
+.clock-day-letter[data-mark="dot"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.2em;
+  inset-inline-start: 50%;
+  inline-size: 0.11em;
+  block-size: 0.11em;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.clock-day-letter[data-mark="cedilla"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  inline-size: 0.14em;
+  block-size: 0.2em;
+  translate: -50% -0.02em;
+  border: 0.045em solid currentColor;
+  border-block-start: 0;
+  border-inline-start: 0;
+  border-end-end-radius: 100%;
+}
+
+.clock-date {
+  font-size: 4.3cqi;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  /* The tracking adds space after the last letter: take it back to stay centred. */
+  margin-inline-end: -0.16em;
+  text-shadow: 0 0.2cqi 1cqi oklch(0 0 0 / 0.4);
+}
+
+.clock-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8cqi;
+  font-size: 3.2cqi;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: oklch(0.99 0.005 250 / 0.82);
+  text-shadow: 0 0.2cqi 1cqi oklch(0 0 0 / 0.4);
+}
+
+/* A short dash each side of the time. */
+.clock-time::before,
+.clock-time::after {
+  content: "";
+  inline-size: 1.7cqi;
+  block-size: 0.28cqi;
+  border-radius: 1cqi;
+  background: currentColor;
+}
+
+/* The name: one line, as tall as the box allows (--fit shrinks it to the width). */
+.nickname {
+  --nick-colour: var(--accent);
+  --kick: 0;
+  display: grid;
+  place-items: center;
+}
+
+.nickname-text {
+  font-family: var(--nick-font, "Segoe UI Variable Display"), "Segoe UI Variable", system-ui, sans-serif;
+  font-weight: 800;
+  font-synthesis-weight: none;
+  font-size: calc(70cqb * var(--fit, 1));
+  line-height: 1;
+  white-space: pre;
+  /* Kicks swell it a little; it never fades. */
+  scale: calc(1 + var(--kick) * 0.035);
+}
+
+.nickname[data-style="glow"] .nickname-text {
+  color: oklch(from var(--nick-colour) 0.97 calc(c * 0.3) h);
+  text-shadow:
+    0 0 0.05em var(--nick-colour),
+    0 0 calc(0.22em + 0.3em * var(--kick)) color-mix(in oklch, var(--nick-colour) calc(55% + 45% * var(--kick)), transparent),
+    0 0.04em 0.12em oklch(0 0 0 / 0.5);
+}
+
+.nickname[data-style="outline"] .nickname-text {
+  color: transparent;
+  -webkit-text-stroke: max(1.5px, 0.028em) var(--nick-colour);
+  text-shadow: 0 0 calc(0.3em * var(--kick)) var(--nick-colour);
+}
+
+.nickname[data-style="solid"] .nickname-text {
+  color: var(--nick-colour);
+  text-shadow: 0 0.05em 0 oklch(0 0 0 / 0.35), 0 0.12em 0.4em oklch(0 0 0 / 0.45);
+}
+
+.nickname[data-style="chrome"] .nickname-text {
+  color: transparent;
+  background: linear-gradient(180deg, #fff 0%, #e6ebf2 40%, var(--nick-colour) 50%, #161a22 60%, #c9d1dc 100%);
+  background-clip: text;
+  filter: drop-shadow(0 0.04em 0.06em oklch(0 0 0 / 0.6));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nickname-text { scale: none; }
+}
