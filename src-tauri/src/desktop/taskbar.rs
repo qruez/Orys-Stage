@@ -132,7 +132,9 @@ fn staged_dll() -> Result<PathBuf, String> {
 
 /// During development the DLL comes straight from the tap crate's build.
 fn dev_dll() -> Option<PathBuf> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tap/target/release").join(TAP_DLL);
+    // The dev binary sits in src-tauri/target/<profile>/, so the crate root is three levels up.
+    let exe = std::env::current_exe().ok()?;
+    let path = exe.ancestors().nth(3)?.join("../tap/target/release").join(TAP_DLL);
     path.exists().then_some(path)
 }
 
