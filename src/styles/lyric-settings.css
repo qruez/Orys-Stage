@@ -1,0 +1,157 @@
+/* User appearance is scoped to the playback view so the editor can use its own fit. */
+.lyrics[data-appearance] {
+  --accent: var(--lyric-glow);
+  text-align: var(--lyric-align);
+}
+
+.lyrics[data-appearance] > .lyrics-line {
+  color: var(--lyric-colour);
+  justify-self: var(--lyric-justify);
+}
+
+.lyrics[data-appearance] > .lyrics-line:not(.is-stack, .is-constellation, .focus-stack, .is-metro, .is-drift, .is-reel, .is-poster) {
+  --size-base: clamp(1.25rem, min(7cqi, 38cqb), 5.5rem);
+  --weight-base: 750;
+  font-size: calc(var(--size-base) * var(--lyric-scale));
+  font-weight: clamp(100, calc(var(--weight-base) + var(--lyric-weight-offset)), 900);
+  letter-spacing: calc(-0.02em + var(--lyric-letter-spacing));
+  line-height: calc(1.08 * var(--lyric-line-spacing));
+}
+.lyrics[data-appearance] > .lyrics-line[data-style="punch"] { --weight-base: 850; }
+.lyrics[data-appearance] > .lyrics-line[data-style="drop"] { --weight-base: 800; }
+.lyrics[data-appearance] > .lyrics-line[data-style="whisper"] { --size-base: 0.68em; --weight-base: 500; }
+.lyrics[data-appearance] > .lyrics-line.is-long { --size-base: clamp(1rem, min(4.6cqi, 26cqb), 3.6rem); }
+.lyrics[data-appearance] > .lyrics-line.is-xlong { --size-base: clamp(0.85rem, min(3.2cqi, 18cqb), 2.4rem); }
+
+.lyrics[data-appearance] .lyrics-line .lyrics-word { color: var(--lyric-colour); }
+.lyrics[data-appearance] .lyrics-line .lyrics-word[data-hue] {
+  text-shadow: 0 0 0.32em color-mix(in oklab, var(--lyric-glow) 75%, transparent);
+}
+.lyrics[data-appearance] .lyrics-line.is-stack {
+  --stack-spacing: 0.88;
+  --stack-gap: 0.9cqi;
+  line-height: calc(var(--stack-spacing) * var(--lyric-line-spacing));
+  gap: max(0px, calc(var(--stack-gap) + (var(--lyric-line-spacing) - 1) * 1.4cqi));
+}
+.lyrics[data-appearance][data-motion="instagram"] .lyrics-line.is-stack { --stack-spacing: 1; --stack-gap: 0cqi; }
+.lyrics[data-appearance] .is-stack .lyrics-row {
+  align-self: var(--lyric-row-align);
+  font-size: calc(var(--row-fit) * var(--fit) * var(--lyric-scale) * 1cqi);
+}
+.lyrics[data-appearance] .is-stack .lyrics-word {
+  --tier-weight: 850;
+  color: var(--lyric-colour);
+  font-weight: clamp(100, calc(var(--tier-weight) + var(--lyric-weight-offset)), 900);
+  letter-spacing: calc(0.005em + var(--lyric-letter-spacing));
+}
+.lyrics[data-appearance] .is-stack .lyrics-word[data-tier="s"] { --tier-weight: 500; }
+.lyrics[data-appearance] .is-stack .lyrics-word[data-tier="m"] { --tier-weight: 750; }
+.lyrics[data-appearance][data-motion="instagram"] .is-stack .lyrics-word[data-tier] {
+  --tier-weight: 800;
+  letter-spacing: calc(-0.01em + var(--lyric-letter-spacing));
+}
+.lyrics[data-appearance] .is-stack .lyrics-word[data-tier="xl"],
+.lyrics[data-appearance][data-motion="instagram"] .is-stack .lyrics-word[data-tier="xl"] { --tier-weight: 900; }
+.lyrics[data-appearance] .lyrics-line .lyrics-word.is-accent {
+  color: var(--lyric-colour);
+  letter-spacing: var(--lyric-letter-spacing);
+}
+.lyrics[data-appearance][data-colour-mode="auto"] .lyrics-line .lyrics-word[data-hue] {
+  color: var(--hue);
+}
+.lyrics[data-appearance] .lyrics-note { color: var(--lyric-colour); }
+
+.lyrics[data-appearance] > :is(.is-constellation, .focus-stack, .is-metro, .is-drift, .is-reel, .is-poster) {
+  font-weight: clamp(100, calc(var(--native-weight) + var(--lyric-weight-offset)), 900);
+  line-height: calc(var(--native-spacing) * var(--lyric-line-spacing));
+  letter-spacing: calc(var(--native-tracking, 0em) + var(--lyric-letter-spacing));
+  text-align: var(--lyric-align);
+}
+.lyrics[data-appearance] > .is-constellation {
+  --native-weight: 600;
+  --native-spacing: 1.1;
+  font-size: calc(clamp(0.75rem, min(2.5vh, 1.6cqi), 1.4rem) * var(--lyric-scale));
+}
+.lyrics[data-appearance] .qs-label { color: color-mix(in oklab, var(--lyric-colour) 60%, transparent); }
+.lyrics[data-appearance] .qs-label::after { color: var(--lyric-colour); font-weight: clamp(100, calc(800 + var(--lyric-weight-offset)), 900); }
+.lyrics[data-appearance] .qs-label,
+.lyrics[data-appearance] .qs-label::after,
+.lyrics[data-appearance] .qs-link,
+.lyrics[data-appearance] .qs-star,
+.lyrics[data-appearance] .qs-node { transition-delay: var(--lyric-delay, 0ms); }
+
+.lyrics[data-appearance] > .focus-stack {
+  --native-weight: 500;
+  --native-spacing: 1.15;
+  font-size: calc(min(2.2vw, 16cqb) * var(--lyric-scale));
+}
+.lyrics[data-appearance] :is(.focus-words, .focus-soft) { justify-content: var(--lyric-justify); }
+.lyrics[data-appearance] .focus-line { transform-origin: var(--lyric-justify) center; }
+.lyrics[data-appearance] :is(.focus-dim, .focus-soft) { --focus-dim-ink: color-mix(in oklab, var(--lyric-colour) calc(var(--focus-dim) * 100%), transparent); }
+.lyrics[data-appearance] :is(.focus-lit, .focus-hot) {
+  color: var(--focus-sung);
+  text-shadow: 0 0 0.4em color-mix(in oklab, var(--focus-glow) var(--focus-glow-strength), transparent);
+}
+
+.lyrics[data-appearance] > .is-poster {
+  --native-weight: 900;
+  --native-spacing: 0.98;
+  --native-tracking: -0.02em;
+  --lyric-pink: var(--lyric-glow);
+  font-size: min(calc(min(12cqi, 27cqb, 9rem) * var(--lyric-scale)), calc(94cqi / var(--poster-width, 1)), calc(88cqb / var(--poster-height, 1)));
+}
+.lyrics[data-appearance] .poster-row { justify-content: var(--lyric-justify); }
+.lyrics[data-appearance] :is(.poster-stack, .poster-row) { row-gap: calc(0.045em * var(--lyric-line-spacing)); }
+.lyrics[data-appearance] .poster-word.serif { color: var(--lyric-colour); }
+.lyrics[data-appearance] .poster-word.hollow { -webkit-text-stroke-color: var(--lyric-colour); }
+
+.lyrics[data-appearance] > .is-metro {
+  --native-weight: 500;
+  --native-spacing: 1.12;
+  font-size: calc(min(2.1cqi, 9cqb, 1.65rem) * var(--lyric-scale));
+}
+.lyrics[data-appearance] .metro-hot { color: var(--lyric-colour); }
+.lyrics[data-appearance] .metro-halo > i {
+  background: radial-gradient(circle, white 0 13%, color-mix(in oklab, var(--lyric-glow) 65%, white) 18%, transparent 67%);
+}
+.lyrics[data-appearance] .metro-train {
+  background: radial-gradient(circle, white 18%, color-mix(in oklab, var(--lyric-glow) 65%, white) 33%, transparent 70%);
+}
+.lyrics[data-appearance] .metro-label { justify-items: var(--lyric-justify); }
+
+.lyrics[data-appearance] > .is-drift {
+  --native-weight: 800;
+  --native-spacing: 1;
+  --native-tracking: -0.035em;
+  font-size: calc(min(6vh, 18cqb, 9cqi) * var(--lyric-scale));
+}
+.lyrics[data-appearance] .drift-pink { color: var(--lyric-colour); }
+.lyrics[data-appearance] .drift-ghost { color: var(--lyric-glow); }
+.lyrics[data-appearance] .is-drift .drift-word {
+  left: var(--drift-anchor, 50%);
+}
+.lyrics[data-appearance] .drift-layers { translate: var(--drift-label-origin, -50%) -50%; }
+.lyrics[data-appearance][data-align="left"] { --drift-anchor: 6%; --drift-label-origin: 0%; }
+.lyrics[data-appearance][data-align="right"] { --drift-anchor: 94%; --drift-label-origin: -100%; }
+.lyrics[data-appearance] > .is-reel {
+  --native-weight: 800;
+  --native-spacing: 1;
+  font-size: calc(min(7vh, 20cqb, 10cqi) * var(--lyric-scale));
+  color: var(--lyric-colour);
+}
+.lyrics[data-appearance] .reel-cell[data-current] { color: var(--reel-accent); }
+
+[data-queue-no-covers] .qp-art { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics[data-appearance] :is(.qs-node, .qs-link) { transition-duration: calc(0.5s * var(--lyric-motion-time)); }
+  .lyrics[data-appearance] :is(.qs-star, .qs-label) { transition-duration: calc(0.6s * var(--lyric-motion-time)); }
+  .lyrics[data-appearance] .qs-label::after { transition-duration: calc(0.4s * var(--lyric-motion-time)); }
+  .lyrics[data-appearance] :is(.qs-star, .metro-halo, .metro-label) { transition-property: scale, rotate, opacity; }
+  .lyrics[data-appearance] .metro-station::after,
+  .lyrics[data-appearance] :is(.metro-label, .metro-label > span, .metro-halo) {
+    transition-duration: calc(0.15s * var(--lyric-motion-time));
+  }
+  .lyrics[data-appearance] .lyrics-word.is-echo::before { animation-duration: calc(0.7s * var(--lyric-motion-time)); }
+  .lyrics[data-appearance] .lyrics-word.is-echo::after { animation-duration: calc(0.9s * var(--lyric-motion-time)); }
+}

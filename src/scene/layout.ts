@@ -3,6 +3,10 @@ import type { Boxes, Config, Rect } from "../ipc";
 /** Where the clock and nickname sit until the editor moves them (matches config.rs). */
 export const DEFAULT_CLOCK_RECT: Rect = { x: 0.7, y: 0.05, w: 0.26, h: 0.16 };
 export const DEFAULT_NICKNAME_RECT: Rect = { x: 0.05, y: 0.05, w: 0.3, h: 0.1 };
+export const DEFAULT_PLAIN_BOXES: Boxes = {
+  vinyl: { x: 0.08, y: 0.55, w: 0.18, h: 0.32 },
+  lyrics: { x: 0.30, y: 0.68, w: 0.45, h: 0.12 },
+};
 
 /**
  * The card and lyrics boxes to use: an edited layout wins, then the scene's own,
@@ -42,7 +46,7 @@ export function applyLayout(
   cfg: Boxes & { clock?: Rect; nickname?: Rect },
   els: { vinyl: HTMLElement; lyrics: HTMLElement; clock?: HTMLElement; nickname?: HTMLElement },
 ): void {
-  Object.assign(els.vinyl.style, rectToStyle(cfg.vinyl), { aspectRatio: "1", height: "auto" });
+  Object.assign(els.vinyl.style, rectToStyle(cfg.vinyl));
   Object.assign(els.lyrics.style, rectToStyle(cfg.lyrics));
   if (els.clock && cfg.clock) Object.assign(els.clock.style, rectToStyle(cfg.clock));
   if (els.nickname && cfg.nickname) Object.assign(els.nickname.style, rectToStyle(cfg.nickname));

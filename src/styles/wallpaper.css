@@ -1,6 +1,7 @@
 @import "@fontsource/chakra-petch/500-italic.css";
 @import "@fontsource-variable/tektur/wdth.css";
 @import "./widgets.css";
+@import "./drift.css";
 
 /* Album-driven light colours. Registered so a track change cross-fades them. */
 @property --accent {
@@ -78,6 +79,475 @@ body {
   font-kerning: normal;
 }
 
+/* Constellation positions its fitted labels and links inside the chosen area. */
+.lyrics-line.is-constellation {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100cqb;
+  font-size: clamp(0.75rem, min(2.5vh, 1.6cqi), 1.4rem);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow: none;
+}
+.qs-node {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  font-size: inherit;
+  /* Nothing shows until its word is sung. */
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.qs-node.is-lit { opacity: 1; }
+.qs-star {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  translate: -50% -50%;
+  background: oklch(0.9 0.02 280 / 0.55);
+  /* A plus sign: the marker of each word. */
+  clip-path: polygon(44% 0, 56% 0, 56% 44%, 100% 44%, 100% 56%, 56% 56%, 56% 100%, 44% 100%, 44% 56%, 0 56%, 0 44%, 44% 44%);
+  scale: 0;
+  rotate: -45deg;
+  transition: scale 0.45s cubic-bezier(0.16, 1, 0.3, 1), rotate 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: inherit;
+  will-change: scale, rotate;
+}
+.qs-node.is-lit .qs-star { scale: 1; rotate: 0deg; }
+/* The glow behind the active plus: a radial gradient, so no filter is needed. */
+.qs-glow {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 1.8em;
+  block-size: 1.8em;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent) 70%, white) 0 12%, transparent 65%);
+  opacity: 0;
+  scale: 0.6;
+  transition: opacity 0.3s ease, scale 0.3s ease;
+  transition-delay: inherit;
+  pointer-events: none;
+  will-change: opacity, scale;
+}
+.qs-node.is-active .qs-glow { opacity: 1; scale: 1; }
+.qs-label {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  translate: -50% 0.85em;
+  transform-origin: top center;
+  color: oklch(0.88 0.01 280 / 0.6);
+  unicode-bidi: plaintext;
+  scale: 1;
+  transition: scale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* The bright copy of the word: same letters, accent colour, shown only while it is the one sung. */
+.qs-label::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  font-weight: 800;
+  color: color-mix(in oklab, var(--accent) 65%, white);
+  text-shadow: 0 0 0.6em color-mix(in oklab, var(--accent) 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.qs-node.is-active { z-index: 1; }
+.qs-node.is-active .qs-label { scale: 1.45; }
+.qs-node.is-active .qs-label::after { opacity: 1; }
+.qs-node.is-lit.is-active .qs-star { scale: 1.4; background: color-mix(in oklab, var(--accent) 55%, white); }
+.qs-node.is-past .qs-label { scale: 0.78; }
+.qs-link {
+  position: absolute;
+  block-size: 1px;
+  transform-origin: 0 50%;
+  background: oklch(0.9 0.02 280 / 0.3);
+  scale: 0 1;
+  transition: scale 0.5s cubic-bezier(0.215, 0.61, 0.355, 1);
+  will-change: scale;
+}
+.qs-link.is-drawn { scale: 1 1; }
+/* Set without motion (a seek, or reduced motion). */
+.qs-node[data-instant], .qs-node[data-instant] .qs-star, .qs-node[data-instant] .qs-glow, .qs-node[data-instant] .qs-label, .qs-link[data-instant] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .qs-node, .qs-star, .qs-label, .qs-label::after, .qs-link { transition: none; }
+  /* Reduced motion keeps only the glow's fade. */
+  .qs-glow { scale: 1; transition: opacity 0.3s ease; }
+}
+
+/* Focus lyrics keep the preview and active line in the same type block. */
+.lyrics-line.focus-stack {
+  position: relative;
+  display: grid;
+  inline-size: max-content;
+  row-gap: 1cqb;
+  font: 500 min(2.2vw, 16cqb)/1.15 "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  letter-spacing: 0;
+  color: oklch(0.92 0.04 300);
+  text-shadow: none;
+  text-align: start;
+}
+
+.focus-stack, .is-poster {
+  --lyric-pink: oklch(0.78 0.17 340);
+  --lyric-ink: oklch(0.2 0.05 280);
+}
+
+.focus-stack { --focus-dim-ink: oklch(0.92 0.04 300); }
+
+.focus-line {
+  display: grid;
+  grid-area: 1 / 1;
+  transform-origin: left center;
+  white-space: normal;
+  unicode-bidi: plaintext;
+  will-change: translate, scale, opacity;
+}
+
+.focus-line[data-role="preview"] { grid-row: 2; }
+.focus-line[data-role="leaving"] { position: absolute; inset: 0 auto auto 0; }
+.focus-line:dir(rtl) { transform-origin: right center; }
+
+.focus-words, .focus-soft {
+  display: flex;
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: 0.08em 0.26em;
+}
+
+/* Unsung and preview text is blurred with a static text shadow, so no filter is ever animated. */
+.focus-soft { color: transparent; text-shadow: 0 0 0.13em var(--focus-dim-ink); }
+.focus-word { display: inline-grid; max-inline-size: 100%; min-inline-size: 0; }
+.focus-word > span { grid-area: 1 / 1; }
+.focus-dim { color: transparent; text-shadow: 0 0 0.09em var(--focus-dim-ink); }
+.focus-lit, .focus-hot {
+  color: oklch(0.93 0.08 340);
+  -webkit-text-stroke: 0.035em currentColor;
+  text-shadow: 0 0 0.4em color-mix(in oklab, var(--lyric-pink) 50%, transparent);
+}
+.focus-hot { -webkit-text-stroke-width: 0.06em; }
+
+/* The full poster occupies its space from the first sung word. */
+.lyrics-line.is-poster {
+  display: flex;
+  inline-size: max-content;
+  max-inline-size: none;
+  gap: 0.16em;
+  font-family: "Inter Variable", "Yu Gothic UI", "Segoe UI Variable", system-ui, sans-serif;
+  font-size: min(12cqi, 27cqb, 9rem, calc(94cqi / var(--poster-width, 1)), calc(88cqb / var(--poster-height, 1)));
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-align: start;
+  text-transform: uppercase;
+  color: oklch(0.92 0.04 300);
+  text-shadow: none;
+}
+
+.poster-stack { display: grid; gap: 0.045em; }
+.poster-mask { overflow: clip; overflow-clip-margin: 0.1em; }
+
+.poster-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.17em;
+  padding: 0.045em 0.08em;
+}
+
+.poster-row:has(> .poster-word:first-child:dir(rtl)) { direction: rtl; }
+.poster-row.poster-tail { font-size: 0.6em; }
+
+.poster-word {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  unicode-bidi: plaintext;
+}
+
+.poster-word > * { grid-area: 1 / 1; }
+.poster-ink, .poster-trail { display: block; will-change: translate, scale, opacity; }
+
+.poster-word.hollow {
+  color: transparent;
+  -webkit-text-stroke: 0.035em var(--lyric-pink);
+  font-size: 1.25em;
+}
+
+.poster-word.serif {
+  align-self: start;
+  margin-block-start: 0.38em;
+  font: italic 400 0.4em/1 "Instrument Serif", Georgia, serif;
+  letter-spacing: 0;
+  text-transform: lowercase;
+  color: oklch(0.9 0.07 333);
+}
+
+.poster-word.box {
+  padding: 0.05em 0.14em 0.1em;
+  color: var(--lyric-ink);
+  overflow: clip;
+}
+
+.poster-box-fill, .poster-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--lyric-pink);
+  transform-origin: left center;
+  will-change: scale, opacity;
+}
+
+.poster-filler {
+  align-self: center;
+  flex: 1;
+  min-inline-size: 0.4em;
+  block-size: 0.13em;
+  background: var(--lyric-pink);
+  transform-origin: left center;
+}
+
+.poster-bar {
+  position: relative;
+  display: grid;
+  align-self: stretch;
+  inline-size: 0.72em;
+  overflow: clip;
+  color: var(--lyric-ink);
+}
+
+.poster-bar-fill { transform-origin: center bottom; }
+
+.poster-word.side {
+  position: relative;
+  place-items: center;
+  writing-mode: vertical-rl;
+  font-size: 0.56em;
+}
+
+.is-poster[data-compact] .poster-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: var(--lyric-justify, center);
+  gap: 0.075em 0.17em;
+  min-inline-size: 0;
+}
+.is-poster[data-compact] :is(.poster-mask, .poster-row) { display: contents; }
+.is-poster[data-compact] .poster-word {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.is-poster[data-compact] .poster-filler { flex: 0 0 0.4em; }
+.is-poster[data-compact] .poster-bar { display: none; }
+
+.lyrics-line.poster-exit {
+  pointer-events: none;
+  z-index: 0;
+  will-change: opacity, scale;
+}
+
+.lyrics-line.is-poster:not(.poster-exit) { z-index: 1; }
+
+.lyrics-line.poster-drift-ghost {
+  color: oklch(0.92 0.04 300);
+  font: 900 min(10cqi, 26cqb)/0.95 "Inter Variable", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+/* Metro routes share an em coordinate system and a camera origin. */
+.lyrics-line.is-metro {
+  --metro-grey: oklch(0.72 0.025 300);
+  position: relative;
+  inline-size: 100%;
+  block-size: 100cqb;
+  font: 500 min(2.1cqi, 9cqb, 1.65rem)/1.12 "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  letter-spacing: 0;
+  color: oklch(0.96 0.025 300);
+  text-shadow: none;
+  white-space: normal;
+  overflow: clip;
+}
+
+.metro-camera, .metro-frozen {
+  position: absolute;
+  left: 34%;
+  top: 33%;
+  will-change: translate, opacity;
+}
+
+.metro-route { position: absolute; inset: 0; }
+
+/* The rail is grey ahead; the travelled part is drawn over it in the route colour. */
+.metro-segment {
+  position: absolute;
+  block-size: 3px;
+  margin-top: -1.5px;
+  background: var(--metro-grey);
+  opacity: 0.55;
+  transform-origin: left center;
+}
+
+.metro-done {
+  position: absolute;
+  inset: 0;
+  background: var(--route-colour);
+  transform-origin: left center;
+}
+
+.metro-route[data-state="current"] .metro-done { will-change: scale; }
+/* A past route fades back and its travelled rail turns grey. */
+.metro-route[data-state="past"] { opacity: 0.45; }
+.metro-route[data-state="past"] .metro-done { background: var(--metro-grey); }
+
+/* The branch: a second line from the first bend, in the next colour, drawn once. */
+.metro-branch {
+  background: var(--branch-colour);
+  opacity: 0.8;
+  transform-origin: left center;
+}
+.metro-stop {
+  position: absolute;
+  box-sizing: border-box;
+  inline-size: 0.32em;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--metro-grey);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.metro-route[data-branch-drawn] .metro-stop { opacity: 0.6; }
+
+.metro-word, .metro-station, .metro-terminal, .metro-halo, .metro-train {
+  position: absolute;
+}
+
+.metro-word {
+  inline-size: 0;
+  block-size: 0;
+}
+
+.metro-station, .metro-terminal {
+  box-sizing: border-box;
+  inline-size: max(6px, 0.4em);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid var(--route-colour);
+  border-radius: 50%;
+  background: oklch(0.22 0.05 280);
+}
+.metro-station, .metro-halo, .metro-train { left: 0; top: 0; }
+
+.metro-station::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--metro-grey);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.metro-terminal {
+  inline-size: max(9px, 0.75em);
+  border-color: oklch(0.97 0.015 300);
+}
+
+.metro-route[data-state="past"] .metro-terminal { border-color: var(--metro-grey); }
+.metro-word.is-past .metro-station::after { opacity: 1; }
+.metro-word.is-past .metro-station { background: var(--route-colour); }
+
+.metro-label {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  inline-size: max-content;
+  max-inline-size: min(calc(var(--metro-slot) * 0.88), 76cqi);
+  inset-block-start: 0.56em;
+  left: 0;
+  translate: -50% 0;
+  transform-origin: center top;
+  font-size: 1em;
+  text-transform: capitalize;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+  transition: scale 0.15s ease;
+}
+
+.metro-label > span, .metro-label::before, .metro-label::after { grid-area: 1 / 1; }
+.metro-label > span { opacity: 0.85; transition: opacity 0.15s ease; }
+.metro-label > .metro-hot {
+  color: oklch(0.93 0.08 340);
+  -webkit-text-stroke: 0.032em currentColor;
+  opacity: 0;
+}
+
+.metro-word.is-active .metro-label { scale: 1.1; }
+.metro-word.is-past .metro-label > :first-child { opacity: 0.7; }
+.metro-word.is-active .metro-label > :first-child { opacity: 0; }
+.metro-word.is-active .metro-hot { opacity: 1; }
+
+.metro-label::before, .metro-label::after {
+  content: attr(data-text);
+  opacity: 0;
+  translate: 0.14em 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+.metro-label::after { translate: 0.29em 0; }
+.metro-camera[data-panning] .metro-label::before { opacity: 0.2; }
+.metro-camera[data-panning] .metro-label::after { opacity: 0.12; }
+
+.metro-halo {
+  inline-size: 1.4em;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  scale: 0.6;
+  opacity: 0;
+  transition: scale 0.15s ease, opacity 0.15s ease;
+}
+.metro-halo > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, white 0 13%, color-mix(in oklab, var(--route-colour) 65%, white) 18%, transparent 67%);
+}
+.metro-word.is-active .metro-halo { opacity: 1; scale: 1; }
+
+.metro-train {
+  z-index: 1;
+  inline-size: 0.58em;
+  aspect-ratio: 1;
+  margin: -0.29em;
+  border-radius: 50%;
+  background: radial-gradient(circle, white 18%, oklch(0.9 0.08 340) 33%, transparent 70%);
+  will-change: translate;
+}
+
+.metro-route[data-state="preview"] :is(.metro-segment:not(.metro-entry), .metro-word:not([data-i="0"]), .metro-terminal, .metro-stop) {
+  visibility: hidden;
+}
+
+.metro-route[data-instant] :is(.metro-label, .metro-label > span, .metro-halo),
+.metro-route[data-instant] .metro-station::after { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .metro-label, .metro-halo { transition: opacity 0.15s ease; }
+  .metro-word.is-active :is(.metro-label, .metro-halo) { scale: 1; }
+  .metro-halo { scale: 1; }
+  .metro-label::before, .metro-label::after { content: none; }
+}
+
 /* Entrance styles (src/scene/lyricStyle.ts) also shape the type. */
 .lyrics-line[data-style="chorus"] .lyrics-word {
   color: color-mix(in oklab, var(--accent) 22%, rgb(250 248 242));
@@ -152,6 +622,21 @@ body {
 #background {
   background: radial-gradient(120% 90% at 30% 20% in oklab, color-mix(in oklab, var(--deep) 70%, rgb(40 36 32)), rgb(10 9 8));
 }
+
+/* ---- Edge light (src/scene/edgeGlow.ts paints one unbroken line round the rim on this canvas) ----
+   Above everything but it only paints the rim, so the middle of the screen stays dark. */
+#edge-glow {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s ease-in-out;
+}
+body[data-playing] #edge-glow { opacity: 1; }
+#edge-glow[hidden] { display: none; }
 
 /* Atmosphere: soft album-coloured light pools over the user's background. */
 #atmosphere {
@@ -464,6 +949,87 @@ body.is-paused .beam {
 .scene-back { z-index: 1; }
 #atmosphere { z-index: 2; }
 #lyrics { z-index: 5; }
+/* ---- Up next (src/scene/queuePanel.ts) ----
+   The next songs of Spotify's queue, a glass list that hangs above the now-playing card and
+   follows it when the card grows (CSS anchor positioning). Sizes are container units, like the
+   card. Rows are never interactive: the desktop mouse does not need to catch them. */
+.now-playing { anchor-name: --now-playing; }
+
+.queue-panel {
+  position: absolute;
+  position-anchor: --now-playing;
+  inset-inline: anchor(--now-playing left) anchor(--now-playing right);
+  inset-block-end: calc(anchor(--now-playing top) + 3cqi);
+  margin: 0;
+  padding: 3.4cqi 4.2cqi 3.6cqi;
+  border-radius: 8cqi;
+  corner-shape: squircle;
+  color: rgb(255 255 255);
+  font-family: "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.16), transparent 55%),
+    linear-gradient(160deg in oklab, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 70%),
+    color-mix(in oklab, var(--deep) 34%, transparent);
+  backdrop-filter: blur(28px) saturate(1.9) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    0 2cqi 7cqi rgb(0 0 0 / 0.34);
+  transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.7s;
+}
+
+.queue-panel[data-empty] { opacity: 0; translate: 0 3cqi; visibility: hidden; }
+
+.qp-title {
+  margin: 0 0 2.2cqi;
+  font-size: 3.4cqi;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.62);
+}
+
+.qp-list { position: relative; display: grid; gap: 2cqi; margin: 0; padding: 0; list-style: none; }
+
+.qp-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3.2cqi; will-change: translate, opacity; }
+
+.qp-cover {
+  display: grid;
+  place-items: center;
+  inline-size: 9.4cqi;
+  block-size: 9.4cqi;
+  border-radius: 2.6cqi;
+  corner-shape: squircle;
+  font-size: 4.4cqi;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.92);
+  background: linear-gradient(145deg in oklab, oklch(0.62 0.12 var(--hue)), oklch(0.36 0.09 calc(var(--hue) + 40)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+.qp-cover { position: relative; overflow: hidden; }
+.qp-art {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.qp-art[data-ready] { opacity: 1; }
+
+.qp-text { display: grid; gap: 0.6cqi; min-inline-size: 0; }
+.qp-song,
+.qp-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.qp-song { font-size: 4.3cqi; font-weight: 600; letter-spacing: -0.005em; }
+.qp-artist { font-size: 3.5cqi; font-weight: 500; color: rgb(255 255 255 / 0.62); }
+
+@media (prefers-reduced-motion: reduce) {
+  .queue-panel { transition-duration: 0.2s; translate: none; }
+}
+
 #vinyl { z-index: 6; }
 #embers { z-index: 7; pointer-events: none; overflow: hidden; --energy: 0; --kick: 0; }
 
@@ -517,13 +1083,8 @@ body.is-paused .ember { animation-play-state: paused; }
   100% { translate: var(--drift) -110vh; scale: 0.3; }
 }
 
-/* ---- Stacked edit lyrics (src/scene/stackLayout.ts) ----
-   A line becomes rows of words at four sizes, set like a poster: each row is scaled to span the
-   lyrics box (--row-fit, measured once per line in lyrics.ts), and the whole stack shrinks
-   (--fit) when it would be taller than the box. Display words: Tektur, heavy and condensed;
-   connectors: Chakra Petch italic, small, in the accent colour. */
+/* ---- Stacked edit lyrics (src/scene/stackLayout.ts) ---- */
 .lyrics-line.is-stack {
-  --fit: 1;
   display: flex;
   flex-direction: column;
   gap: 0.9cqi;
@@ -536,14 +1097,13 @@ body.is-paused .ember { animation-play-state: paused; }
 }
 
 .lyrics-row {
-  --row-fit: 1;
   display: flex;
   align-items: baseline;
   inline-size: max-content;
   /* No gap here: the row's own font-size is the tiny base unit, so an em gap would
      vanish next to words 5-15x bigger ("IONLY"). Words space themselves below. */
   gap: 0;
-  font-size: calc(var(--row-fit) * var(--fit) * 1cqi);
+  font-size: 0.135em;
 }
 
 .lyrics-row > .lyrics-word { text-box: trim-both cap alphabetic; }
@@ -664,6 +1224,78 @@ body.is-paused .ember { animation-play-state: paused; }
    Hook (the song at full force): two copies of each word grow and fade behind it, the
    lyric-edit echo; the big ghost word behind the block is stronger too (lyrics.ts). */
 .lyrics .is-stack[data-section="calm"] .lyrics-word[data-tier] { --size: 8; }
+
+/* Fit uses the actual resting layout. A short area can merge stacked rows while keeping
+   their type hierarchy and word choreography. */
+.lyrics > .lyrics-line[data-fit] { min-inline-size: 0; }
+.lyrics[data-appearance] > .lyrics-line[data-fit="stack"], .lyrics > .lyrics-line[data-fit="stack"] {
+  inline-size: max-content;
+  max-inline-size: none;
+  gap: max(0px, calc(0.075em * var(--lyric-line-spacing, 1)));
+}
+.lyrics > .lyrics-line.is-stack[data-fit="stack"] .lyrics-row { font-size: 0.135em; }
+.lyrics > .lyrics-line:is([data-fit="flow"], [data-fit="compact"]) {
+  display: flex;
+  flex-flow: row wrap;
+  inline-size: max-content;
+  align-items: baseline;
+  justify-content: var(--lyric-justify, center);
+  gap: 0.06em 0.25em;
+  white-space: normal;
+}
+.lyrics > .lyrics-line[data-fit="compact"] .lyrics-row { display: contents; }
+.lyrics > .lyrics-line.is-stack[data-fit="compact"] .lyrics-word[data-tier] {
+  font-size: calc(var(--size, 8) * 0.135em);
+  margin-inline: 0;
+  text-box: none;
+}
+.lyrics > .lyrics-line.is-stack[data-fit="compact"] .lyrics-word.is-accent {
+  font-size: calc(var(--size, 8) * 0.154em);
+}
+.lyrics > .lyrics-line:is([data-fit="flow"], [data-fit="compact"]) .lyrics-word {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lyrics > .is-drift { overflow: clip; --drift-step: min(1em, 15cqb); }
+.lyrics > .is-drift .drift-layers {
+  font-size: inherit;
+  max-inline-size: 65cqi;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: var(--lyric-align, center);
+}
+/* Makara (reel): three slots in a clipped window. The sung word is centred; the next word peeks from below. */
+.lyrics-line.is-reel {
+  position: relative;
+  inline-size: 100%;
+  block-size: 2.5em;
+  overflow: clip;
+  font: 800 min(7vh, 20cqb, 10cqi) / 1 "Poppins", "Yu Gothic UI", "Segoe UI Variable", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+  white-space: nowrap;
+  text-shadow: none;
+  color: oklch(0.84 0.035 300);
+  --reel-accent: var(--accent, oklch(0.82 0.08 40));
+  --reel-ink: #17110f;
+}
+.reel-column { position: absolute; inset: 0 0 auto 0; display: flex; flex-direction: column; will-change: translate; }
+.reel-cell { position: relative; display: flex; align-items: center; justify-content: center; block-size: 1em; inline-size: 100%; }
+.reel-cell[data-current] { color: var(--reel-accent); }
+.reel-row { position: relative; display: inline-flex; align-items: center; gap: 0.25em; isolation: isolate; }
+.reel-glyph { position: relative; display: inline-block; isolation: isolate; padding-inline: 0.12em; unicode-bidi: plaintext; }
+.reel-cell[data-accent] .reel-glyph { color: var(--reel-ink); }
+.reel-block {
+  position: absolute; inset: 0 -0.04em; z-index: -1; border-radius: 0.1em;
+  background: var(--reel-accent); transform-origin: left center; scale: 0 1;
+}
+.reel-ghost {
+  position: absolute; inset-inline-start: 0; inset-block-start: 0; z-index: -1;
+  padding-inline: 0.12em; color: var(--reel-accent); pointer-events: none;
+}
+.reel-sticker { font-size: 0.5em; line-height: 1; translate: 0 -0.06em; }
 
 .lyrics .is-stack[data-section="hook"] .lyrics-word.is-echo { position: relative; }
 

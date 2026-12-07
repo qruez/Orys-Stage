@@ -11,7 +11,7 @@ describe("wallpaper layout", () => {
     expect(rectToStyle({ ...rect, x: 0.1 + 0.2 }).left).toBe("30%");
   });
 
-  it("positions both boxes and keeps the vinyl square", () => {
+  it("applies the saved width and height for both boxes", () => {
     const vinyl = document.createElement("div");
     const lyrics = document.createElement("div");
     applyLayout({ vinyl: rect, lyrics: { x: 0.25, y: 0.6, w: 0.45, h: 0.12 } }, { vinyl, lyrics });
@@ -19,8 +19,7 @@ describe("wallpaper layout", () => {
     expect(vinyl.style.left).toBe("10%");
     expect(vinyl.style.top).toBe("20%");
     expect(vinyl.style.width).toBe("30%");
-    expect(vinyl.style.height).toBe("auto");
-    expect(vinyl.style.aspectRatio).toMatch(/^(1|1 \/ 1)$/);
+    expect(vinyl.style.height).toBe("40%");
     expect(lyrics.style.left).toBe("25%");
     expect(lyrics.style.top).toBe("60%");
     expect(lyrics.style.width).toBe("45%");

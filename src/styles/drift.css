@@ -1,0 +1,32 @@
+/* Drift places the sung word centred, with the words already sung stacked above it. */
+.lyrics-line.is-drift {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100cqb;
+  font: 800 min(6vh, 18cqb, 9cqi) / 1 "Poppins", "Yu Gothic UI", "Segoe UI Variable", system-ui, sans-serif;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  text-shadow: none;
+  color: oklch(0.84 0.035 300);
+}
+
+.drift-word {
+  position: absolute;
+  inset: 55% auto auto 50%;
+  inline-size: 0;
+  block-size: 0;
+  unicode-bidi: plaintext;
+}
+
+.drift-word[data-slot] { will-change: translate, scale, opacity; }
+
+.drift-layers {
+  display: grid;
+  inline-size: max-content;
+  translate: -50% -50%;
+  font-size: min(1em, calc(69cqi / max(1, var(--drift-length) * 0.68)));
+}
+
+.drift-layers > span { grid-area: 1 / 1; }
+.drift-pink, .drift-ghost { color: oklch(0.78 0.17 340); }
+.drift-ghost { pointer-events: none; }

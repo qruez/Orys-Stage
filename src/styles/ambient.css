@@ -1,0 +1,158 @@
+.ambient {
+  --ambient-base: radial-gradient(ellipse at 34% 29% in oklab, #332b31, #100f14 76%);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  pointer-events: none;
+  background: var(--ambient-base);
+}
+
+.ambient[hidden],
+.now-playing[hidden],
+.ambient-hero[hidden] {
+  display: none;
+}
+
+body:has(> .ambient:not([hidden])) {
+  > #atmosphere {
+    display: none;
+  }
+
+  .queue-panel {
+    /* The now-playing anchor is hidden. Use the original queue container. */
+    position-anchor: auto;
+    inset-inline: 0;
+    inset-block-end: 0;
+  }
+}
+
+.ambient-light,
+.ambient-scrim,
+.ambient-glass,
+.ambient-cover-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.ambient-layer {
+  --bleed: calc(2 * var(--ambient-blur, 36px));
+  position: absolute;
+  inset: calc(-1 * var(--bleed));
+  inline-size: calc(100% + 2 * var(--bleed));
+  block-size: calc(100% + 2 * var(--bleed));
+  object-fit: cover;
+  background: var(--ambient-base);
+  filter: blur(var(--ambient-blur, 36px)) saturate(1.16);
+}
+
+.ambient-scrim,
+.ambient-cover-shade {
+  --darkness: var(--ambient-scrim, 0.6);
+  background: radial-gradient(ellipse at 50% 44%, rgb(8 7 13 / var(--darkness)), rgb(8 7 13 / min(1, calc(var(--darkness) * 1.267))));
+}
+
+.ambient-hero {
+  --ambient-cover-size: clamp(7.5rem, 28vmin, 18rem);
+  --ambient-padding: clamp(0.85rem, 2.3vmin, 1.5rem);
+  --ambient-copy-size: clamp(4.75rem, 11vmin, 6.75rem);
+  --ambient-width: calc(var(--ambient-cover-size) + 2 * var(--ambient-padding));
+  --ambient-height: calc(var(--ambient-width) + var(--ambient-copy-size));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--ambient-cover-size) var(--ambient-copy-size);
+  inline-size: var(--ambient-width);
+  block-size: var(--ambient-height);
+  margin: auto;
+  padding: var(--ambient-padding);
+  box-sizing: border-box;
+  font-family: "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  color: #fffaf7;
+}
+
+.ambient-glass {
+  border-radius: 1rem;
+  corner-shape: squircle;
+  background:
+    linear-gradient(145deg in oklab, rgb(255 255 255 / 0.16), transparent 65%),
+    rgb(16 14 23 / 0.63);
+  backdrop-filter: blur(20px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    0 1.25rem 3.5rem rgb(0 0 0 / 0.45);
+}
+
+.ambient-cover-frame {
+  position: relative;
+  z-index: 1;
+  overflow: clip;
+  border-radius: 0.7rem;
+  corner-shape: squircle;
+  background: radial-gradient(ellipse at 36% 27% in oklab, #735e75, #24202c 76%);
+}
+
+.ambient-cover-shade {
+  opacity: 0;
+}
+
+.ambient-cover {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.ambient-cover:not([src]) {
+  display: none;
+}
+
+.ambient-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-block-start: 0.2rem;
+  text-align: center;
+  transform-origin: top;
+}
+
+.ambient-title,
+.ambient-artist {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ambient-title {
+  font-size: clamp(1.25rem, 3.35vmin, 2.25rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.ambient-artist {
+  margin-block-start: 0.3rem;
+  color: #e0d4dc;
+  font-size: clamp(0.78rem, 1.5vmin, 1.05rem);
+  font-weight: 500;
+}
+
+.ambient-progress {
+  overflow: clip;
+  block-size: 2px;
+  margin-block-start: clamp(0.55rem, 1.5vmin, 1rem);
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.ambient-progress-fill {
+  display: block;
+  block-size: 100%;
+  scale: 0 1;
+  transform-origin: left;
+  background: color-mix(in oklab, var(--accent) 60%, white);
+}

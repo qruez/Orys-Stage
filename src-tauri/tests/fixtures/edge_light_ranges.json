@@ -1,0 +1,11 @@
+{
+  "reactivity": { "min": 0, "max": 1.5, "step": 0.05 },
+  "smoothness": { "min": 0.5, "max": 2.5, "step": 0.05 },
+  "softness": { "min": 0.6, "max": 1.6, "step": 0.05 },
+  "length": { "min": 0.5, "max": 1.8, "step": 0.05 },
+  "width": { "min": 0.5, "max": 1.6, "step": 0.05 },
+  "speed": { "min": 0.25, "max": 2, "step": 0.05 },
+  "burst": { "min": 0, "max": 1, "step": 0.05 },
+  "innerGlow": { "min": 0, "max": 1, "step": 0.05 },
+  "cornerRadius": { "min": 0, "max": 0.12, "step": 0.005 }
+}

@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import * as ipc from "./ipc";
@@ -45,4 +45,55 @@ it("unwraps event payloads and returns the unlisten function", async () => {
 
   expect(eventName).toBe("playback-state");
   expect(handler).toHaveBeenCalledWith(payload);
+});
+
+describe("cover URL cache", () => {
+  const create = vi.fn();
+  const revoke = vi.fn();
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.mocked(invoke).mockReset().mockResolvedValue(new ArrayBuffer(1));
+    let id = 0;
+    create.mockReset().mockImplementation(() => `blob:${++id}`);
+    revoke.mockReset();
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = create;
+      static revokeObjectURL = revoke;
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shares concurrent cover reads and creates just one URL", async () => {
+    const { coverUrl } = await import("./ipc");
+    const first = coverUrl("same");
+    const second = coverUrl("same");
+    expect(await Promise.all([first, second])).toEqual(["blob:1", "blob:1"]);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("read_cover", { path: "same" });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes access order and revokes the least recently used URL on eviction", async () => {
+    const { coverUrl } = await import("./ipc");
+    const initial = await Promise.all(Array.from({ length: 6 }, (_, index) => coverUrl(String(index))));
+    expect(await coverUrl("0")).toBe(initial[0]);
+    await coverUrl("6");
+    expect(revoke).toHaveBeenCalledExactlyOnceWith(initial[1]);
+    expect(await coverUrl("0")).toBe(initial[0]);
+    expect(await coverUrl("1")).not.toBe(initial[1]);
+    expect(revoke.mock.calls).toEqual([[initial[1]], [initial[2]]]);
+  });
+
+  it("does not allocate a URL for an aborted request, and retries failed reads", async () => {
+    const { coverUrl } = await import("./ipc");
+    const controller = new AbortController();
+    const obsolete = coverUrl("obsolete", controller.signal);
+    controller.abort();
+    expect(await obsolete).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+    vi.mocked(invoke).mockRejectedValueOnce(new Error("unavailable"));
+    await expect(coverUrl("retry")).rejects.toThrow("unavailable");
+    expect(await coverUrl("retry")).toBe("blob:1");
+  });
 });

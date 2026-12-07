@@ -81,6 +81,12 @@ pub fn run() {
                 desktop::taskbar::set_clear(true);
             }
             media::smtc::start(app.handle().clone());
+            {
+                let saved = config::load(&config::config_path(app.handle()));
+                media::queue::set_enabled(saved.queue);
+                media::queue_art::set_enabled(saved.queue_covers);
+            }
+            media::queue::start(app.handle().clone());
             audio::capture::start(app.handle().clone());
             desktop::pointer::start(app.handle().clone());
             Ok(())
@@ -92,8 +98,10 @@ pub fn run() {
             config::save_layout,
             config::reset_layout,
             config::set_setting,
+            config::set_settings,
             i18n::system_language,
             media::smtc::request_media_snapshot,
+            media::smtc::read_cover,
             desktop::pointer::set_pointer_zone,
             media::control::media_toggle,
             media::control::media_next,
@@ -104,6 +112,7 @@ pub fn run() {
             power::occlusion::request_pause_state,
             tray::set_manual_pause,
             tray::get_manual_pause,
+            tray::close_control,
             tray::close_editor,
             tray::show_editor,
             tray::quit_app,

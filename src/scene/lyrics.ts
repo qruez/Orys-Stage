@@ -1,15 +1,24 @@
+import { Constellation, constellationSeed } from "./constellation";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/inter";
 import "@fontsource/instrument-serif/400-italic.css";
+import "@fontsource/poppins/800.css";
 import { gsap } from "gsap";
-import type { LyricLine } from "../ipc";
+import type { Config, LyricLine } from "../ipc";
+import { applyVariables, lyricVariables, MOTION_SPEED_DEFAULT } from "./appearance";
 import { findLineIndex } from "../state/playback";
 import { classifyLine, type LineStyle } from "./lyricStyle";
+import { fitLyricElement, measureElement, type FontFit } from "./lyricFit";
 import { editEntrance, editExit, editStagger } from "./editMotion";
 import { NONE, songEmphasis, type LineEmphasis } from "./emphasis";
 import { wordColour } from "./lexicon";
+import { Drift } from "./drift";
+import { Focus } from "./focus";
+import { Reel } from "./reel";
+import { MetroMap } from "./metro";
 import { cueFor, dressCueWord, holdSeconds, playCue } from "./wordCues";
-import { DEFAULT_MOTION, type MotionStyle } from "./motionStyle";
+import { activeWordAt, DEFAULT_MOTION, type MotionStyle, type TimedLyricLine, type WordTiming } from "./motionStyle";
+import { Poster } from "./poster";
 import type { Section } from "./section";
 import { stackLayout, type Entrance, type StackWord } from "./stackLayout";
 
@@ -65,28 +74,35 @@ function lineExit({ style, dir }: LineStyle): Vars {
   return { x: `${-dir * 1.6}em`, opacity: 0, duration: 0.35, ease: "power2.in" };
 }
 
-/** Largest row scale for a row holding the line's hero word, and for any other row. */
-const HERO_ROW_CAP = 1.9;
-const ROW_CAP = 1.4;
-
-/**
- * Poster fit for a stacked line: each row grows to span the box (capped, so small rows stay
- * small), then the whole stack shrinks if it ends up taller than the box. Reads come before
- * writes, so each pass costs one layout; it runs once per line, never per frame.
- */
-export function fitRows(line: HTMLElement, poster = true): void {
-  const rows = [...line.querySelectorAll<HTMLElement>(":scope > .lyrics-row")];
-  const box = line.clientWidth;
-  const widths = rows.map((row) => row.offsetWidth);
-  rows.forEach((row, i) => {
-    if (!poster || !box || !widths[i]) return;
-    const smallOnly = row.querySelector(':scope > :not([data-tier="s"])') === null;
-    const cap = smallOnly ? 1 : row.querySelector(':scope > [data-tier="xl"]') ? HERO_ROW_CAP : ROW_CAP;
-    row.style.setProperty("--row-fit", Math.min(cap, box / widths[i]).toFixed(3));
+function fitCaption(line: HTMLElement, motion: MotionStyle, multiplier: number): FontFit {
+  const stacked = line.classList.contains("is-stack");
+  line.dataset.fit = stacked ? "stack" : "flow";
+  const flow = () => fitLyricElement(line, motion, multiplier, (_, room) => {
+    line.style.maxInlineSize = `${room.w}px`;
+    return measureElement(line);
   });
-  const room = line.parentElement?.clientHeight ?? 0;
-  const height = line.scrollHeight;
-  if (room && height > room) line.style.setProperty("--fit", (room / height).toFixed(3));
+  if (!stacked) return flow();
+  line.style.removeProperty("max-inline-size");
+  const stack = fitLyricElement(line, motion, multiplier, () => measureElement(line), true);
+  if (stack.readable || !stack.size) return stack;
+  // Merge the rows into a wrapping block when the original stack cannot reach its readable size.
+  line.dataset.fit = "compact";
+  const compact = flow();
+  if (compact.size >= stack.size) return compact;
+  line.dataset.fit = "stack";
+  line.style.removeProperty("max-inline-size");
+  line.style.fontSize = `${stack.size}px`;
+  return stack;
+}
+
+/** Remap time within each word without moving any word's onset on the audio clock. */
+export function motionPosition(timing: readonly WordTiming[], ms: number, speed: number): number {
+  if (speed === 1) return ms;
+  const i = activeWordAt(timing, ms);
+  if (i < 0) return ms;
+  const start = timing[i].start;
+  const next = timing[i + 1]?.start ?? Infinity;
+  return Math.min(start + (ms - start) * speed, Math.max(start, next - 0.2));
 }
 
 const TURKISH_LETTERS = /[ğüşıöçĞÜŞİÖÇ]/;
@@ -110,7 +126,20 @@ export function wordsRevealedAt(line: LyricLine, ms: number): number {
   return count;
 }
 
+export function wordTiming(line: LyricLine): WordTiming[] {
+  return line.words.map(({ start_ms: start }, i) => ({
+    i, start, end: line.words[i + 1]?.start_ms ?? line.end_ms,
+  }));
+}
+
 export class LyricsView {
+  /** The current line as a constellation (only in that motion style). */
+  private sky: Constellation | null = null;
+  private poster: Poster | null = null;
+  private metro: MetroMap | null = null;
+  private drift: Drift | null = null;
+  private focus: Focus | null = null;
+  private reel: Reel | null = null;
   private readonly note: SVGSVGElement;
   /** The last strong word, huge and faint behind the block (Instagram look). */
   private readonly ghost: HTMLElement;
@@ -119,6 +148,10 @@ export class LyricsView {
     : undefined;
   private readonly tweens = new Set<gsap.core.Animation>();
   private lines: LyricLine[] = [];
+  private timedLines: (TimedLyricLine | undefined)[] = [];
+  private position: number | undefined;
+  private reduced = this.motionPreference?.matches ?? false;
+  private lastPosterGhost = -Infinity;
   private lineIndex = -1;
   private lineElement: HTMLElement | null = null;
   private words: HTMLSpanElement[] = [];
@@ -128,6 +161,10 @@ export class LyricsView {
   private editMode = false;
   /** Edit-style look, picked from the tray. */
   private motion: MotionStyle = DEFAULT_MOTION;
+  private motionSpeed = MOTION_SPEED_DEFAULT;
+  private multiplier = 1;
+  private fit: FontFit = { size: 0, readable: false };
+  private geometry = "";
   /** Any line of the song uses Turkish-only letters. */
   private turkishSong = false;
   /** Stack placement of each word of the current line (edit mode only). */
@@ -146,6 +183,7 @@ export class LyricsView {
   private intensity = 0.5;
   /** Called when a hammer/collide word lands, with its strength (0..1). */
   onImpact?: (strength: number) => void;
+  onFit?: () => void;
 
   constructor(private readonly box: HTMLElement) {
     const document = box.ownerDocument;
@@ -166,6 +204,10 @@ export class LyricsView {
     box.classList.add("lyrics");
     box.dataset.motion = this.motion;
     box.append(this.ghost, note);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => this.fitLine()).observe(box);
+    }
+    document.fonts?.addEventListener("loadingdone", () => this.fitLine());
   }
 
   /** Depth scenes switch to edit-style animations and behind/front placement. */
@@ -175,8 +217,56 @@ export class LyricsView {
   }
 
   setMotion(style: MotionStyle): void {
+    if (style === this.motion) return;
+    const driftLine = this.motion === "drift" && style === "poster" ? this.timedLines[this.lineIndex] : undefined;
     this.motion = style;
     this.box.dataset.motion = style;
+    if (this.position === undefined) return;
+    this.jumpTo(this.position);
+    if (driftLine && !this.reduced && !this.paused) {
+      const ghost = this.box.ownerDocument.createElement("div");
+      ghost.className = "lyrics-line poster-exit poster-drift-ghost";
+      ghost.lang = driftLine.lang;
+      ghost.dir = "auto";
+      ghost.textContent = driftLine.text;
+      ghost.setAttribute("aria-hidden", "true");
+      this.showPosterGhost(ghost, this.position);
+    }
+  }
+
+  setAppearance(cfg: Config, motion: MotionStyle): void {
+    const speed = cfg.motionSpeed?.[motion] ?? MOTION_SPEED_DEFAULT;
+    const speedChanged = speed !== this.motionSpeed;
+    this.motionSpeed = speed;
+    this.multiplier = cfg.lyricAppearance?.scale ?? 1;
+    this.box.dataset.appearance = "";
+    this.box.dataset.align = cfg.lyricAppearance?.alignment ?? "center";
+    this.box.dataset.colourMode = cfg.lyricAppearance?.colourMode ?? "auto";
+    const variables = lyricVariables(cfg, speed);
+    applyVariables(this.box, variables);
+    const geometry = JSON.stringify([cfg.lyricAppearance?.scale, cfg.lyricAppearance?.lineSpacing,
+      cfg.lyricAppearance?.letterSpacing, cfg.lyricAppearance?.weight, cfg.lyricAppearance?.alignment]);
+    const changed = geometry !== this.geometry;
+    this.geometry = geometry;
+    if (motion !== this.motion) this.setMotion(motion);
+    else if (changed) this.refit();
+    if (speedChanged && !this.reduced) {
+      this.focus?.setSpeed(speed);
+      for (const tween of this.tweens) tween.timeScale(speed);
+    }
+  }
+
+  refit(): void { this.fitLine(); }
+
+  get fontFit(): FontFit { return this.fit; }
+
+  private fitLine(): void {
+    const element = this.lineElement;
+    if (!element) return;
+    const scale = this.multiplier;
+    this.fit = this.sky?.fit(scale) ?? this.poster?.fit(scale) ?? this.focus?.fit(scale)
+      ?? this.drift?.fit(scale) ?? this.reel?.fit(scale) ?? this.metro?.fit(scale) ?? fitCaption(element, this.motion, scale);
+    this.onFit?.();
   }
 
   setIntensity(value: number): void {
@@ -196,6 +286,7 @@ export class LyricsView {
   /** A beat from the audio analysis; a hard one can break an accent tie. */
   noteBeat(strength: number): void {
     if (strength >= 0.6) this.lastBeat = performance.now();
+    if (!this.paused && this.metro && !this.metro.element.hidden) this.metro.beat(performance.now());
   }
 
   setLines(lines: LyricLine[] | null): void {
@@ -203,35 +294,74 @@ export class LyricsView {
     this.lines = lines ?? [];
     this.emphasis = songEmphasis(this.lines, this.title);
     this.turkishSong = this.lines.some((line) => TURKISH_LETTERS.test(line.text));
-    this.renderLine(-1);
+    this.timedLines = this.lines.map((line, index) => line.text === "" ? undefined : {
+      index, text: line.text, words: line.words.map(({ text }) => text.trim()),
+      timing: wordTiming(line), lang: lineLanguage(line.text, this.turkishSong),
+    });
+    this.position = undefined;
+    this.renderLine(-1, 0);
   }
 
   tick(ms: number): void {
-    const index = findLineIndex(this.lines, ms);
+    if (this.paused) return;
+    if (this.reduced !== (this.motionPreference?.matches ?? false)
+      || (this.position !== undefined && ms < this.position - 80)) {
+      this.jumpTo(ms);
+      return;
+    }
+    ms = Math.max(ms, this.position ?? ms);
+    this.position = ms;
+    const index = this.displayIndex(ms);
     if (index !== this.lineIndex) {
-      this.exitLine();
-      this.renderLine(index);
+      this.exitLine(index, ms);
+      this.renderLine(index, ms);
     }
 
+    if (this.usesWordTiming()) {
+      this.progress(ms);
+      return;
+    }
     const words = this.revealWords(ms);
     if (words === undefined) return;
 
-    if (this.motionPreference?.matches) {
+    if (this.sky) {
+      this.sky.reveal(words.map((word) => Number(word.dataset.i)), this.reduced);
+      for (const part of this.sky.element.querySelectorAll<HTMLElement>(".qs-node, .qs-link")) {
+        if (!part.style.transitionDelay) continue;
+        part.style.setProperty("--lyric-delay", `calc(${part.style.transitionDelay} * var(--lyric-motion-time))`);
+        part.style.removeProperty("transition-delay");
+      }
+    } else if (this.reduced) {
       this.track(gsap.fromTo(words, { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.04 }));
     } else if (this.editMode) {
       this.animateStack(words);
     } else {
       const { from, to } = wordEntrance(this.lineStyle);
-      this.track(gsap.fromTo(words, from, { ...wordEnd(this.lineStyle), ...to }));
+      if (this.motion === "cinematic") {
+        this.track(gsap.fromTo(words, { x: `${this.lineStyle.dir * 0.5}em`, opacity: 0 },
+          { ...wordEnd(this.lineStyle), duration: 0.7, ease: "expo.out", stagger: 0.08 }));
+      } else if (this.motion === "hard") {
+        this.track(gsap.fromTo(words, { scale: 1.35, opacity: 0 },
+          { ...wordEnd(this.lineStyle), duration: 0.16, ease: "power4.out", stagger: 0.03 }));
+      } else {
+        this.track(gsap.fromTo(words, from, { ...wordEnd(this.lineStyle), ...to }));
+      }
     }
   }
 
   jumpTo(ms: number): void {
     this.clearLines();
-    this.renderLine(findLineIndex(this.lines, ms));
+    this.position = ms;
+    this.reduced = this.motionPreference?.matches ?? false;
+    this.renderLine(this.displayIndex(ms), ms, true);
+    if (this.usesWordTiming()) {
+      this.progress(ms, true);
+      return;
+    }
     const words = this.revealWords(ms);
     if (words !== undefined) {
-      gsap.set(words, this.motionPreference?.matches ? { opacity: 1 } : wordEnd(this.lineStyle));
+      if (this.sky) this.sky.reveal(words.map((word) => Number(word.dataset.i)), true);
+      else gsap.set(words, this.reduced ? { opacity: 1 } : wordEnd(this.lineStyle));
     }
   }
 
@@ -245,7 +375,31 @@ export class LyricsView {
     for (const tween of this.tweens) tween.resume();
   }
 
-  private renderLine(index: number): void {
+  private usesWordTiming(): boolean {
+    return this.motion === "focus" || this.motion === "drift" || this.motion === "poster" || this.motion === "metro"
+      || this.motion === "reel";
+  }
+
+  private displayIndex(ms: number): number {
+    const index = findLineIndex(this.lines, ms);
+    const first = this.timedLines[index]?.timing[0]?.start;
+    return this.usesWordTiming() && index > 0 && first !== undefined && ms < first ? index - 1 : index;
+  }
+
+  private progress(ms: number, instant = false): void {
+    if (!this.lineElement) return;
+    this.focus?.progress(ms);
+    this.drift?.progress(ms, instant);
+    this.reel?.progress(ms, instant, (index) => this.isAccent(index));
+    if (this.poster) {
+      const timing = this.timedLines[this.lineIndex]?.timing ?? [];
+      this.poster.progress(instant || this.reduced ? ms : motionPosition(timing, ms, this.motionSpeed), instant);
+    }
+    this.metro?.progress(ms, instant);
+  }
+
+  private renderLine(index: number, ms: number, instant = false): void {
+    this.sky = null;
     this.lineIndex = index;
     this.lineElement = null;
     this.words = [];
@@ -259,6 +413,15 @@ export class LyricsView {
     const hasLyrics = line !== undefined && line.text !== "";
     this.note.classList.toggle("is-visible", !hasLyrics);
     if (!hasLyrics) return;
+    if (this.motion === "constellation") {
+      this.renderSky(line, index);
+      return;
+    }
+    const timed = this.timedLines[index];
+    if (timed && this.usesWordTiming()) {
+      this.renderTimed(timed, this.timedLines[index + 1], ms, instant);
+      return;
+    }
 
     const document = this.box.ownerDocument;
     const element = document.createElement("div");
@@ -270,8 +433,6 @@ export class LyricsView {
     element.dataset.section = this.lineSection;
     element.lang = lineLanguage(line.text, this.turkishSong);
     element.style.setProperty("--dir", String(this.lineStyle.dir));
-    element.classList.toggle("is-long", line.words.length > 12 || line.text.length > 60);
-    element.classList.toggle("is-xlong", line.words.length > 24 || line.text.length > 120);
     this.words = line.words.map(({ text }, i) => {
       const span = document.createElement("span");
       span.className = "lyrics-word";
@@ -308,8 +469,46 @@ export class LyricsView {
     }
     this.box.append(element);
     this.lineElement = element;
-    // Calm lines stay plain: every row at the same size instead of a poster fit.
-    if (this.editMode) fitRows(element, this.lineSection !== "calm");
+    this.fitLine();
+  }
+
+  /** The constellation look: the line is a field of stars, one per word. */
+  private renderSky(line: LyricLine, index: number): void {
+    const sky = new Constellation(this.box.ownerDocument, line.words.map((w) => w.text), constellationSeed(line.text, index), lineLanguage(line.text, this.turkishSong));
+    this.box.dataset.depth = "front";
+    this.box.append(sky.element);
+    this.sky = sky;
+    this.lineElement = sky.element;
+    this.words = sky.nodes;
+    this.fitLine();
+  }
+
+  private renderTimed(line: TimedLyricLine, next: TimedLyricLine | undefined, ms: number, instant: boolean): void {
+    const document = this.box.ownerDocument;
+    this.box.dataset.depth = "front";
+    if (this.motion === "focus") {
+      if (this.focus) this.focus.show(line, next, instant);
+      else this.focus = new Focus(document, line, next, this.reduced, this.track, this.motionSpeed);
+      this.lineElement = this.focus.element;
+    } else if (this.motion === "drift") {
+      if (this.drift) this.drift.show(line, next, ms, instant);
+      else this.drift = new Drift(document, line, next, this.reduced, this.track);
+      this.lineElement = this.drift.element;
+    } else if (this.motion === "reel") {
+      if (this.reel) this.reel.show(line, next, ms, instant);
+      else this.reel = new Reel(document, line, next, this.reduced, this.track);
+      this.lineElement = this.reel.element;
+    } else if (this.motion === "poster") {
+      this.poster = new Poster(document, line, next, constellationSeed(line.text, line.index), this.reduced);
+      this.lineElement = this.poster.element;
+    } else {
+      const previous = this.timedLines.findLast((entry) => entry !== undefined && entry.index < line.index);
+      if (this.metro) this.metro.show(line, next, previous, instant || this.metro.element.hasAttribute("hidden"));
+      else this.metro = new MetroMap(document, line, next, previous, this.reduced, this.track);
+      this.lineElement = this.metro.element;
+    }
+    if (this.lineElement.parentElement !== this.box) this.box.append(this.lineElement);
+    this.fitLine();
   }
 
   /**
@@ -360,10 +559,15 @@ export class LyricsView {
     if (count <= this.revealed) return;
 
     const words = this.words.slice(this.revealed, count);
+    let accentChanged = false;
     for (const word of words) {
       word.classList.add("is-in");
-      if (this.isAccent(Number(word.dataset.i))) word.classList.add("is-accent");
+      if (!this.sky && this.isAccent(Number(word.dataset.i))) {
+        word.classList.add("is-accent");
+        accentChanged = true;
+      }
     }
+    if (accentChanged) this.fitLine();
     if (!this.motionPreference?.matches) {
       const line = this.lines[this.lineIndex];
       for (const word of words) {
@@ -389,9 +593,42 @@ export class LyricsView {
     return i === this.accent;
   }
 
-  private exitLine(): void {
+  private exitLine(nextIndex: number, ms: number): void {
     const element = this.lineElement;
     if (element === null) return;
+    const continues = this.timedLines[nextIndex] !== undefined;
+    if (this.focus) {
+      if (!continues) {
+        this.focus.exit();
+        this.focus = null;
+      }
+      return;
+    }
+    if (this.drift) {
+      if (!continues) {
+        this.drift.exit(ms);
+        this.drift = null;
+      }
+      return;
+    }
+    if (this.reel) {
+      if (!continues) {
+        this.reel.exit(ms);
+        this.reel = null;
+      }
+      return;
+    }
+    if (this.metro) {
+      if (!continues) this.metro.hide();
+      return;
+    }
+    if (this.poster) {
+      if (!this.reduced) this.showPosterGhost(this.poster.exitGhost(), ms);
+      this.poster.dispose();
+      this.poster = null;
+      element.remove();
+      return;
+    }
 
     const words = this.words;
     element.classList.add("is-leaving");
@@ -402,7 +639,9 @@ export class LyricsView {
     // A stacked line fills the box, so it gets out of the way fast instead of overlapping the next.
     const exit = this.motionPreference?.matches
       ? { opacity: 0, duration: 0.35 }
-      : this.editMode
+      : this.sky
+        ? { opacity: 0, scale: 0.97, duration: 0.45, ease: "power2.inOut" }
+        : this.editMode || this.motion !== DEFAULT_MOTION
         ? editExit(this.motion)
         : lineExit({
         style: (element.dataset.style ?? "slide") as LineStyle["style"],
@@ -417,18 +656,41 @@ export class LyricsView {
     });
   }
 
+  private showPosterGhost(ghost: HTMLElement, ms: number): void {
+    if (ms - this.lastPosterGhost < 380) return;
+    this.lastPosterGhost = ms;
+    ghost.style.opacity = "0.35";
+    ghost.style.scale = "1";
+    this.box.append(ghost);
+    // A horizontal smear that fades out (no filter): the ghost stretches as it leaves.
+    this.track(gsap.to(ghost.style, { opacity: 0, scale: "1.25 1.1", duration: 0.15, ease: "expo.out" }), () => ghost.remove());
+  }
+
   private clearLines(): void {
-    for (const tween of this.tweens) tween.kill();
+    this.sky = null;
+    this.poster?.dispose();
+    this.focus?.dispose();
+    this.poster = null;
+    this.metro = null;
+    this.drift = null;
+    this.focus = null;
+    this.reel = null;
+    for (const tween of [...this.tweens]) tween.kill();
     this.tweens.clear();
+    this.lastPosterGhost = -Infinity;
+    this.ghost.textContent = "";
+    this.ghost.style.opacity = "0";
     for (const line of this.box.querySelectorAll(":scope > .lyrics-line")) line.remove();
   }
 
-  private track(tween: gsap.core.Animation, onComplete?: () => void): void {
+  private track = (tween: gsap.core.Animation, onComplete?: () => void): void => {
+    if (!this.reduced) tween.timeScale(this.motionSpeed);
     this.tweens.add(tween);
     tween.eventCallback("onComplete", () => {
       this.tweens.delete(tween);
       onComplete?.();
     });
+    tween.eventCallback("onInterrupt", () => { this.tweens.delete(tween); });
     if (this.paused) tween.pause();
-  }
+  };
 }

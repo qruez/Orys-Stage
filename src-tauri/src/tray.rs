@@ -114,8 +114,8 @@ pub fn open_control(app: &AppHandle) {
     std::thread::spawn(move || {
         let built = WebviewWindowBuilder::new(&app, "control", WebviewUrl::App("control.html".into()))
             .title("Orys Stage")
-            .inner_size(460.0, 720.0)
-            .min_inner_size(420.0, 520.0)
+            .inner_size(560.0, 740.0)
+            .min_inner_size(420.0, 560.0)
             .center()
             .resizable(true)
             .maximizable(false)
@@ -127,6 +127,14 @@ pub fn open_control(app: &AppHandle) {
             log::warn!("Could not open the control window ({err})");
         }
     });
+}
+
+#[tauri::command]
+pub fn close_control(app: AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("control") {
+        window.destroy().map_err(|err| err.to_string())?;
+    }
+    Ok(())
 }
 
 /// The editor is created on demand and destroyed on close, so its WebView2

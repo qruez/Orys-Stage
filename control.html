@@ -4,117 +4,48 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <title>Orys Stage</title>
+    <title>Orys Stage · Ayarlar</title>
     <link rel="stylesheet" href="/src/styles/control.css" />
     <script type="module" src="/src/control.ts"></script>
   </head>
   <body>
-    <!-- The stub: a ticket for what is on the desktop right now. -->
-    <header class="stub" data-tauri-drag-region>
-      <div class="stub-bar" data-tauri-drag-region>
-        <span class="wordmark" data-tauri-drag-region>Orys Stage</span>
-        <button type="button" class="chrome-button" id="minimize" data-i18n-attr="aria-label:app.minimize; title:app.minimize" aria-label="Küçült">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <strong data-tauri-drag-region>Orys Stage</strong>
+        <span class="brand-caption" data-tauri-drag-region data-i18n="panel.settings">Ayarlar</span>
+      </div>
+      <div class="window-actions">
+        <button type="button" class="icon-button" id="minimize" data-i18n-attr="aria-label:app.minimize; title:app.minimize" aria-label="Küçült">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
         </button>
-        <button type="button" class="chrome-button is-close" id="close" data-i18n-attr="aria-label:app.close; title:app.close" aria-label="Pencereyi kapat">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        <button type="button" class="icon-button window-close" id="close" data-i18n-attr="aria-label:app.close; title:app.close" aria-label="Pencereyi kapat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
         </button>
       </div>
-      <dl class="stub-fields" data-tauri-drag-region>
-        <div class="stub-field is-wide" data-tauri-drag-region>
-          <dt data-i18n="stub.scene">Sahne</dt>
-          <dd id="stub-scene">—</dd>
-        </div>
-        <div class="stub-field" data-tauri-drag-region>
-          <dt data-i18n="stub.font">Söz yazı tipi</dt>
-          <dd id="stub-font">—</dd>
-        </div>
-        <div class="stub-field" data-tauri-drag-region>
-          <dt data-i18n="stub.motion">Animasyon</dt>
-          <dd id="stub-motion">—</dd>
-        </div>
-      </dl>
     </header>
     <div class="tear" aria-hidden="true"></div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
 
-    <main>
-      <section aria-labelledby="scene-title">
-        <h2 id="scene-title" data-i18n="scene.title">Sahne</h2>
-        <div class="scenes" id="scenes" role="radiogroup" aria-labelledby="scene-title"></div>
-      </section>
+    <div class="workspace" id="workspace" inert>
+      <nav class="rail">
+        <div id="tabs" role="tablist" aria-orientation="vertical" aria-label="Ayarlar" data-i18n-attr="aria-label:panel.settings"></div>
+      </nav>
+      <main id="panels" class="panels" aria-label="Ayarlar" data-i18n-attr="aria-label:panel.settings"></main>
+    </div>
 
-      <section aria-labelledby="lyrics-title">
-        <h2 id="lyrics-title" data-i18n="lyrics.title">Sözler</h2>
-        <label class="row">
-          <span class="row-label" data-i18n="lyrics.font">Yazı tipi</span>
-          <select id="font" name="font"></select>
-        </label>
-        <div class="row" role="radiogroup" aria-labelledby="motion-label">
-          <span class="row-label" id="motion-label" data-i18n="lyrics.motion">Animasyon</span>
-          <div class="segmented" id="motion"></div>
-        </div>
-      </section>
+    <footer class="status" id="status-bar" data-state="idle">
+      <span class="status-dot" aria-hidden="true"></span>
+      <p id="status" role="status" aria-live="polite" aria-atomic="true" data-i18n="panel.autosave">Değişiklikler otomatik kaydedilir</p>
+    </footer>
 
-      <section aria-labelledby="nick-title">
-        <h2 id="nick-title" data-i18n="nick.title">İsim</h2>
-        <div class="nick-stage" aria-hidden="true"><div id="nick-preview"></div></div>
-        <label class="row">
-          <span class="row-label" data-i18n="nick.text">Yazı</span>
-          <input id="nick-text" name="nick-text" type="text" maxlength="40" data-i18n-attr="placeholder:nick.placeholder" placeholder="Ekranda görünecek isim" autocomplete="off" spellcheck="false" />
-        </label>
-        <label class="row">
-          <span class="row-label" data-i18n="nick.font">Yazı tipi</span>
-          <select id="nick-font" name="nick-font"></select>
-        </label>
-        <div class="row" role="radiogroup" aria-labelledby="nick-style-label">
-          <span class="row-label" id="nick-style-label" data-i18n="nick.style">Görünüm</span>
-          <div class="segmented" id="nick-style"></div>
+    <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <form method="dialog">
+        <h2 id="reset-title" data-i18n="panel.resetConfirm">Bölüm sıfırlansın mı?</h2>
+        <p id="reset-description"></p>
+        <div class="dialog-actions">
+          <button class="button" value="cancel" autofocus data-i18n="panel.cancel">İptal</button>
+          <button class="button primary" value="confirm" data-i18n="panel.reset">Sıfırla</button>
         </div>
-        <div class="row" role="radiogroup" aria-labelledby="nick-colour-label">
-          <span class="row-label" id="nick-colour-label" data-i18n="nick.colour">Renk</span>
-          <div class="swatches" id="nick-colour"></div>
-        </div>
-        <p class="note" data-i18n="nick.note">Yerini ve boyunu Yerleşimi düzenle'den ayarla. Sahneyle birlikte sallanır ama hiç kaybolmaz.</p>
-      </section>
-
-      <section aria-labelledby="screen-title">
-        <h2 id="screen-title" data-i18n="screen.title">Ekran</h2>
-        <label class="row is-toggle">
-          <span class="row-label">
-            <span data-i18n="screen.fullscreen">Tam ekran</span>
-            <small data-i18n="screen.fullscreenNote">Görev çubuğu duvar kâğıdının üstünde şeffaf olur.</small>
-          </span>
-          <input id="fullscreen" type="checkbox" switch role="switch" />
-        </label>
-        <label class="row is-toggle">
-          <span class="row-label">
-            <span data-i18n="screen.clock">Saat ve tarih</span>
-            <small data-i18n="screen.clockNote">Ekranda canlı saat ve bugünün tarihi.</small>
-          </span>
-          <input id="clock" type="checkbox" switch role="switch" />
-        </label>
-        <div class="actions">
-          <button type="button" class="button is-primary" id="edit" data-i18n="screen.edit">Yerleşimi düzenle</button>
-          <button type="button" class="button" id="background" data-i18n="screen.background">Arka planı değiştir</button>
-        </div>
-      </section>
-
-      <section aria-labelledby="app-title">
-        <h2 id="app-title" data-i18n="app.title">Uygulama</h2>
-        <div class="row" role="radiogroup" aria-labelledby="language-label">
-          <span class="row-label" id="language-label" data-i18n="app.language">Dil</span>
-          <div class="segmented" id="language"></div>
-        </div>
-        <label class="row is-toggle">
-          <span class="row-label"><span data-i18n="app.autostart">Windows ile başlat</span></span>
-          <input id="autostart" type="checkbox" switch role="switch" />
-        </label>
-        <div class="actions">
-          <button type="button" class="button" id="pause" aria-pressed="false">Duvar kâğıdını duraklat</button>
-          <button type="button" class="button is-quiet" id="quit" data-i18n="app.quit">Orys Stage'den çık</button>
-        </div>
-      </section>
-    </main>
+      </form>
+    </dialog>
   </body>
 </html>

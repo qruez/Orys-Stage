@@ -2,6 +2,7 @@ import { gsap } from "gsap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LyricLine } from "../ipc";
 import { LyricsView, lineLanguage, wordsRevealedAt } from "./lyrics";
+import { MOTION_STYLES } from "./motionStyle";
 
 const lines: LyricLine[] = [
   {
@@ -198,32 +199,32 @@ describe("LyricsView", () => {
     expect(box.querySelector(".lyrics-line")).toBeNull();
   });
 
-  it.each([
-    { terms: Array.from({ length: 40 }, () => "x") },
-    { terms: ["x".repeat(61)] },
-  ])("marks a line as long based on word count or text length", ({ terms }) => {
-    view.setLines([{
-      start_ms: 1000,
-      end_ms: 3000,
-      text: terms.join(" "),
-      words: terms.map((text) => ({ start_ms: 1000, text })),
-    }]);
+  it.each(MOTION_STYLES)("installs measured font sizing for %s", (motion) => {
+    Object.defineProperties(box, { clientWidth: { value: 480 }, clientHeight: { value: 128 } });
+    view.setMotion(motion);
     view.jumpTo(1000);
-
-    expect(box.querySelector(".lyrics-line.is-long")).not.toBeNull();
+    const fitted = box.querySelector<HTMLElement>(motion === "focus" ? ".focus-line" : ".lyrics-line")!;
+    expect(view.fontFit.size).toBeGreaterThan(0);
+    expect(Number.parseFloat(fitted.style.fontSize)).toBeCloseTo(view.fontFit.size);
   });
 
-  it("marks a very long line so it gets the smallest size tier", () => {
-    const terms = Array.from({ length: 30 }, () => "word");
-    view.setLines([{
-      start_ms: 1000,
-      end_ms: 3000,
-      text: terms.join(" "),
-      words: terms.map((text) => ({ start_ms: 1000, text })),
-    }]);
-    view.jumpTo(1000);
-
-    expect(box.querySelector(".lyrics-line.is-xlong")).not.toBeNull();
+  it("refits the current words when the area changes without replacing their nodes", () => {
+    let height = 100;
+    Object.defineProperties(box, { clientWidth: { value: 320 }, clientHeight: { get: () => height } });
+    const measure = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return Number.parseFloat(this.style.fontSize) || 0;
+    });
+    try {
+      view.jumpTo(1500);
+      const word = box.querySelector(".lyrics-word.is-in");
+      const original = view.fontFit.size;
+      height = 220;
+      view.refit();
+      expect(view.fontFit.size).toBeGreaterThan(original);
+      expect(box.querySelector(".lyrics-word.is-in")).toBe(word);
+    } finally {
+      measure.mockRestore();
+    }
   });
 
   it("tags each line with the entrance style its content triggers", () => {

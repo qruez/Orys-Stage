@@ -92,7 +92,7 @@ fn store_background(
         .and_then(|ext| ext.to_str())
         .unwrap_or_default();
     let kind = kind_for_extension(ext).ok_or("Unsupported background file extension")?;
-    let mut cfg = config::load(config_path);
+    let mut cfg = config::load_for_update(config_path).map_err(|err| err.to_string())?;
     let file = copy_background(source, directory, timestamp, &ext.to_ascii_lowercase())
         .map_err(|err| err.to_string())?;
     let previous = cfg.background.replace(Background {
@@ -204,11 +204,26 @@ mod tests {
         let directory = tmp.path().join("backgrounds");
         let config_path = tmp.path().join("config.json");
         fs::write(&source, b"new").unwrap();
-        fs::create_dir(&config_path).unwrap();
+        fs::write(&config_path, "{}").unwrap();
+        fs::create_dir(config_path.with_extension("json.tmp")).unwrap();
 
         assert!(store_background(&source, &directory, &config_path, 123).is_err());
         assert!(directory.is_dir());
         assert!(!directory.join("123.jpg").exists());
+    }
+
+    #[test]
+    fn keeps_a_corrupt_config_and_skips_copying_the_background() {
+        let tmp = tempdir().unwrap();
+        let source = tmp.path().join("selected.jpg");
+        let directory = tmp.path().join("backgrounds");
+        let config_path = tmp.path().join("config.json");
+        fs::write(&source, b"new").unwrap();
+        fs::write(&config_path, b"{invalid JSON").unwrap();
+
+        assert!(store_background(&source, &directory, &config_path, 123).is_err());
+        assert!(!directory.exists());
+        assert_eq!(fs::read(&config_path).unwrap(), b"{invalid JSON");
     }
 
     #[test]

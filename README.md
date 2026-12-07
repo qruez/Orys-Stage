@@ -64,6 +64,11 @@ or update schedule. Issues and pull requests are welcome, but may take a while.
   Spotify AB. Spotify is a trademark of Spotify AB.
 - **Lyrics.** Lyrics are fetched from [LRCLIB](https://lrclib.net) while the app runs and are not
   stored in this repository. The rights to the lyrics belong to their owners.
+- **Upcoming songs.** The list of upcoming songs is read from the Spotify desktop app's window
+  through Windows UI Automation (the same accessibility tree screen readers use): no screenshot,
+  no Spotify login, nothing leaves your PC. Covers for those songs are looked up on Apple's public
+  iTunes Search, which sends their title and first artist to Apple. Both can be switched off in the
+  control window.
 - **License.** The source code is licensed under the
   [GNU General Public License v3.0 or later](LICENSE), with an additional permission for the GSAP
   library. Scene media are licensed under [CC BY-SA 4.0](LICENSE-ASSETS). The Orys logo is not

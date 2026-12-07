@@ -26,6 +26,9 @@ export interface SceneDef {
   vfx?: VfxDef;
 }
 
+/** Rendered from the current album cover, with no media on the scene stage. */
+export const AMBIENT_SCENE_ID = "ambient";
+
 export const SCENES: Record<string, SceneDef> = {
   crown: {
     id: "crown",

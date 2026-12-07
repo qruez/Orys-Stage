@@ -31,6 +31,8 @@ use windows::{
 };
 
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
+/// Polls spent waiting for a cover that arrives after its track.
+const COVER_RETRIES: u32 = 30;
 const TICKS_PER_MS: i64 = 10_000;
 
 pub fn is_spotify_app_id(id: &str) -> bool {
@@ -64,6 +66,12 @@ pub struct TrackChanged {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CoverChangedEvt {
+    pub cover_path: String,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PlaybackStateEvt {
     pub playing: bool,
     pub position_ms: u64,
@@ -89,6 +97,20 @@ struct MediaSnapshot {
     track: Option<Arc<TrackChanged>>,
     playback: Option<(ReportedPlayback, PlaybackStateEvt)>,
     lyrics: Option<LyricsEvt>,
+    /// A cover that Spotify published after the track itself.
+    late_cover: Option<String>,
+}
+
+impl MediaSnapshot {
+    fn accept_late_cover(&mut self, expected: &Arc<TrackChanged>, path: String) -> Option<CoverChangedEvt> {
+        let current = self.track.as_ref()?;
+        if !Arc::ptr_eq(current, expected) || self.late_cover.is_some() {
+            return None;
+        }
+        let event = CoverChangedEvt { cover_path: path.clone() };
+        self.late_cover = Some(path);
+        Some(event)
+    }
 }
 
 #[derive(Clone)]
@@ -105,6 +127,19 @@ impl MediaState {
             current_track_key: Arc::default(),
         }
     }
+
+    fn read_late_cover(&self, read: impl FnOnce() -> Option<String>) -> Option<(Arc<TrackChanged>, String)> {
+        let track = {
+            let events = lock(&self.snapshot);
+            let snapshot = events.as_ref()?;
+            let track = snapshot.track.as_ref()?;
+            if track.cover_path.is_some() || snapshot.late_cover.is_some() {
+                return None;
+            }
+            Arc::clone(track)
+        };
+        read().map(|path| (track, path))
+    }
 }
 
 pub fn start(app: AppHandle) {
@@ -117,6 +152,7 @@ pub fn start(app: AppHandle) {
         app,
         state,
         client: None,
+        cover_retries: 0,
     };
     if let Err(err) = thread::Builder::new()
         .name("spotify-smtc".into())
@@ -124,6 +160,19 @@ pub fn start(app: AppHandle) {
     {
         log::warn!("Could not start the Spotify SMTC thread: {err}");
     }
+}
+
+/// The bytes of a cached cover. The webview reads them over IPC instead of the asset protocol,
+/// whose scope check refuses these files.
+#[tauri::command]
+pub fn read_cover(app: AppHandle, path: String) -> Result<tauri::ipc::Response, String> {
+    let dir = app.path().app_cache_dir().map_err(|err| err.to_string())?.join("covers");
+    let dir = dir.canonicalize().map_err(|err| err.to_string())?;
+    let file = std::path::Path::new(&path).canonicalize().map_err(|err| err.to_string())?;
+    if !file.starts_with(&dir) {
+        return Err(format!("not a cached cover: {} vs {}", file.display(), dir.display()));
+    }
+    std::fs::read(&file).map(tauri::ipc::Response::new).map_err(|err| err.to_string())
 }
 
 #[tauri::command]
@@ -144,6 +193,9 @@ pub fn request_media_snapshot(app: AppHandle) {
     }
     if let Some(lyrics) = &snapshot.lyrics {
         emit(&app, "lyrics", lyrics);
+    }
+    if let Some(path) = &snapshot.late_cover {
+        emit(&app, "cover-changed", CoverChangedEvt { cover_path: path.clone() });
     }
 }
 
@@ -168,6 +220,7 @@ struct Watcher {
     app: AppHandle,
     state: MediaState,
     client: Option<Client>,
+    cover_retries: u32,
 }
 
 impl Watcher {
@@ -272,6 +325,16 @@ impl Watcher {
             });
             (track, cache_key(&query), cache_dir)
         });
+        // Spotify can publish the picture after the title. Keep WinRT and disk I/O outside the lock.
+        let late_cover = if !track_changed && self.cover_retries < COVER_RETRIES {
+            self.state.read_late_cover(|| {
+                self.cover_retries += 1;
+                let dir = self.app.path().app_cache_dir().ok()?;
+                cache_cover(&properties, &dir).ok().flatten()
+            })
+        } else {
+            None
+        };
 
         // Publish and replay events under the snapshot lock to keep their order across threads.
         let mut events = lock(&self.state.snapshot);
@@ -280,7 +343,14 @@ impl Watcher {
             lock(&self.state.current_track_key).clone_from(key);
             snapshot.track = Some(Arc::clone(track));
             snapshot.lyrics = None;
+            snapshot.late_cover = None;
+            self.cover_retries = if track.cover_path.is_some() { COVER_RETRIES } else { 0 };
             emit(&self.app, "track-changed", track.as_ref());
+        } else if let Some((track, path)) = late_cover
+            && let Some(event) = snapshot.accept_late_cover(&track, path)
+        {
+            self.cover_retries = COVER_RETRIES;
+            emit(&self.app, "cover-changed", event);
         }
         if track_changed
             || snapshot
@@ -417,7 +487,7 @@ fn emit(app: &AppHandle, name: &str, payload: impl Serialize + Clone) {
 
 #[cfg(test)]
 mod tests {
-    use super::{TrackChanged, filetime_to_unix_ms, is_new_track, is_spotify_app_id};
+    use super::{Arc, MediaState, TrackChanged, filetime_to_unix_ms, is_new_track, is_spotify_app_id, lock};
     use crate::lyrics::lrclib::TrackQuery;
 
     fn query(title: &str, duration_ms: u64) -> TrackQuery {
@@ -426,6 +496,34 @@ mod tests {
 
     fn track(title: &str, duration_ms: u64) -> TrackChanged {
         TrackChanged { title: title.into(), artist: "A".into(), album: "B".into(), duration_ms, cover_path: None }
+    }
+
+    #[test]
+    fn late_cover_load_releases_snapshot_lock_and_rechecks_track_identity() {
+        let state = MediaState::new();
+        let first = Arc::new(track("Song", 200_000));
+        lock(&state.snapshot).as_mut().unwrap().track = Some(Arc::clone(&first));
+
+        let (expected, path) = state.read_late_cover(|| {
+            let mut events = state.snapshot.try_lock().expect("snapshot must be available during I/O");
+            // The replacement has the same metadata but is a different playback instance.
+            events.as_mut().unwrap().track = Some(Arc::new(track("Song", 200_000)));
+            Some("first.jpg".into())
+        }).unwrap();
+        assert!(Arc::ptr_eq(&expected, &first));
+        {
+            let mut events = lock(&state.snapshot);
+            let snapshot = events.as_mut().unwrap();
+            assert!(snapshot.accept_late_cover(&expected, path).is_none());
+            assert!(snapshot.late_cover.is_none());
+        }
+
+        let (expected, path) = state.read_late_cover(|| Some("current.jpg".into())).unwrap();
+        let mut events = lock(&state.snapshot);
+        let snapshot = events.as_mut().unwrap();
+        let cover = snapshot.accept_late_cover(&expected, path).unwrap();
+        assert_eq!(cover.cover_path, "current.jpg");
+        assert_eq!(snapshot.late_cover.as_deref(), Some("current.jpg"));
     }
 
     #[test]

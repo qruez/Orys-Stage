@@ -6,48 +6,130 @@
     <title>Orys Stage — Düzenleme</title>
     <link rel="stylesheet" href="/src/styles/wallpaper.css" />
     <link rel="stylesheet" href="/src/styles/editor.css" />
+    <link rel="stylesheet" href="/src/styles/lyric-settings.css" />
     <script type="module" src="/src/editor.ts"></script>
   </head>
   <body class="editor">
-    <div id="background" class="layer"></div>
-    <div id="scene-preview" class="layer" aria-hidden="true">
-      <img id="scene-backdrop" alt="" />
-      <img id="scene-figure" alt="" />
-    </div>
-
-    <div id="vinyl" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.vinylAria" aria-label="Şimdi çalıyor kartı — sürükle veya ok tuşlarıyla taşı">
-      <div class="vinyl-preview" aria-hidden="true"></div>
-      <span class="edit-label" data-i18n="editor.vinyl">Şimdi çalıyor</span>
-      <span class="edit-handle" data-handle aria-hidden="true"></span>
-    </div>
-
-    <div id="lyrics" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.lyricsAria" aria-label="Sözler — sürükle veya ok tuşlarıyla taşı">
-      <div class="lyrics lyrics-sample" aria-hidden="true">
-        <p class="lyrics-line"><span class="lyrics-word is-in" data-i18n="editor.lyricsSample">Sözler burada akacak</span></p>
+    <header class="edit-toolbar">
+      <div class="edit-scene">
+        <span data-i18n="editor.editing">Düzenlenen</span>
+        <strong id="scene-name"></strong>
       </div>
-      <span class="edit-label" data-i18n="editor.lyrics">Sözler</span>
-      <span class="edit-handle" data-handle aria-hidden="true"></span>
-    </div>
+      <div class="edit-actions">
+        <button type="button" id="undo" data-editor-text="undo" aria-keyshortcuts="Control+z" disabled>Geri al</button>
+        <button type="button" id="redo" data-editor-text="redo" aria-keyshortcuts="Control+y Control+Shift+z" disabled>Yinele</button>
+        <button type="button" id="reset" data-i18n="editor.reset">Sahne düzenini sıfırla</button>
+        <button type="button" id="pick-bg" data-i18n="editor.background">Arka planı değiştir</button>
+        <button type="button" id="cancel" data-i18n="editor.cancel">İptal</button>
+        <button type="button" id="save" class="is-primary" data-i18n="editor.save">Kaydet</button>
+      </div>
+    </header>
 
-    <div id="clock" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.clockAria" aria-label="Saat ve tarih — sürükle veya ok tuşlarıyla taşı" hidden>
-      <div class="widget-preview" aria-hidden="true"></div>
-      <span class="edit-label" data-i18n="editor.clock">Saat</span>
-      <span class="edit-handle" data-handle aria-hidden="true"></span>
-    </div>
+    <main class="edit-workspace">
+      <div class="edit-canvas">
+        <div class="edit-stage-frame">
+          <div id="edit-stage">
+            <div id="background" class="layer" aria-hidden="true"></div>
+            <div id="scene-preview" class="layer" aria-hidden="true">
+              <img id="scene-backdrop" alt="" />
+              <img id="scene-figure" alt="" />
+            </div>
+            <div id="edit-grid" aria-hidden="true" hidden></div>
+            <div id="safe-area" aria-hidden="true" hidden></div>
 
-    <div id="nickname" class="box edit-box" tabindex="0" role="group" data-i18n-attr="aria-label:editor.nickAria" aria-label="İsim — sürükle veya ok tuşlarıyla taşı" hidden>
-      <div class="widget-preview" aria-hidden="true"></div>
-      <span class="edit-label" data-i18n="editor.nick">İsim</span>
-      <span class="edit-handle" data-handle aria-hidden="true"></span>
-    </div>
+            <div id="vinyl" class="box edit-box" tabindex="0" role="group"
+              data-i18n-attr="aria-label:editor.vinylAria" aria-label="Şimdi çalıyor" aria-describedby="edit-hint">
+              <div class="vinyl-preview" aria-hidden="true"></div>
+              <span class="edit-label" data-i18n="editor.vinyl">Şimdi çalıyor</span>
+            </div>
+            <div id="lyrics" class="box edit-box" tabindex="0" role="group"
+              data-i18n-attr="aria-label:editor.lyricsAria" aria-label="Sözler" aria-describedby="edit-hint">
+              <div class="lyrics-sample" aria-hidden="true"></div>
+              <span class="edit-label" data-i18n="editor.lyrics">Sözler</span>
+            </div>
+            <div id="clock" class="box edit-box" tabindex="0" role="group"
+              data-i18n-attr="aria-label:editor.clockAria" aria-label="Saat" aria-describedby="edit-hint">
+              <div class="widget-preview" aria-hidden="true"></div>
+              <span class="edit-label" data-i18n="editor.clock">Saat</span>
+            </div>
+            <div id="nickname" class="box edit-box" tabindex="0" role="group"
+              data-i18n-attr="aria-label:editor.nickAria" aria-label="İsim" aria-describedby="edit-hint">
+              <div class="widget-preview" aria-hidden="true"></div>
+              <span class="edit-label" data-i18n="editor.nick">İsim</span>
+            </div>
+            <div class="edit-guide" id="guide-x" aria-hidden="true" hidden></div>
+            <div class="edit-guide" id="guide-y" aria-hidden="true" hidden></div>
+          </div>
+        </div>
+        <footer class="edit-canvas-info">
+          <output id="stage-size"></output>
+          <p id="edit-hint" data-editor-text="hint"></p>
+        </footer>
+      </div>
 
-    <div class="edit-toolbar" role="toolbar" data-i18n-attr="aria-label:editor.toolbar" aria-label="Düzenleme">
-      <span class="edit-scene"><span class="edit-scene-label" data-i18n="editor.editing">Düzenlenen</span><strong id="scene-name"></strong></span>
-      <button type="button" id="reset" data-i18n="editor.reset">Sahne düzenini sıfırla</button>
-      <button type="button" id="pick-bg" data-i18n="editor.background">Arka planı değiştir</button>
-      <button type="button" id="cancel" data-i18n="editor.cancel">İptal</button>
-      <button type="button" id="save" class="is-primary" data-i18n="editor.save">Kaydet</button>
-    </div>
-    <p class="edit-hint" data-i18n="editor.hint">Kutuları sürükle, köşeden boyutlandır. Ok tuşları taşır, Alt+ok boyutlandırır, Shift büyük adım atar. Esc iptal eder.</p>
+      <aside class="edit-inspector" aria-labelledby="inspector-title">
+        <h1 id="inspector-title" data-editor-text="inspector">Yerleşim</h1>
+        <fieldset class="edit-elements">
+          <legend data-editor-text="elements">Kutular</legend>
+          <div class="edit-box-list">
+            <button type="button" data-box="vinyl" aria-pressed="true" data-i18n="editor.vinyl">Şimdi çalıyor</button>
+            <button type="button" data-box="lyrics" aria-pressed="false" data-i18n="editor.lyrics">Sözler</button>
+            <button type="button" data-box="clock" aria-pressed="false" data-i18n="editor.clock">Saat</button>
+            <button type="button" data-box="nickname" aria-pressed="false" data-i18n="editor.nick">İsim</button>
+          </div>
+        </fieldset>
+
+        <fieldset id="geometry">
+          <legend data-editor-text="geometry">Konum ve boyut</legend>
+          <div class="edit-unit">
+            <label for="geometry-unit" data-editor-text="units">Birim</label>
+            <select id="geometry-unit"><option value="percent">%</option><option value="px">px</option></select>
+          </div>
+          <div class="edit-fields">
+            <label>X <input type="number" step="any" inputmode="decimal" data-rect="x" /></label>
+            <label>Y <input type="number" step="any" inputmode="decimal" data-rect="y" /></label>
+            <label><span data-editor-text="width">Genişlik</span><input type="number" step="any" inputmode="decimal" data-rect="w" /></label>
+            <label><span data-editor-text="height">Yükseklik</span><input type="number" step="any" inputmode="decimal" data-rect="h" /></label>
+          </div>
+          <label class="edit-check"><input type="checkbox" id="aspect-lock" /><span data-editor-text="aspect">Oranı kilitle</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend data-editor-text="guides">Hizalama</legend>
+          <label class="edit-check"><input type="checkbox" id="snap" checked /><span data-editor-text="snap">Ekrana ve kutulara yapış</span></label>
+          <div class="edit-option">
+            <label class="edit-check"><input type="checkbox" id="grid" checked /><span data-editor-text="grid">Izgara</span></label>
+            <label class="edit-inline-value">
+              <input id="grid-step" type="number" min="4" max="256" step="1" value="24" data-editor-label="gridStep" /> px
+            </label>
+          </div>
+          <div class="edit-option">
+            <label class="edit-check"><input type="checkbox" id="safe" /><span data-editor-text="safe">Güvenli alan</span></label>
+            <label class="edit-inline-value">
+              <input id="safe-inset" type="number" min="0" max="20" step="0.5" value="5" data-editor-label="safeInset" /> %
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="lyric-inspector" hidden>
+          <legend data-editor-text="lyrics">Söz önizlemesi</legend>
+          <label class="edit-option" for="preview-motion">
+            <span data-editor-text="motion">Stil</span><select id="preview-motion"></select>
+          </label>
+          <label class="edit-option" for="text-scale">
+            <span data-editor-text="textScale">Metin boyutu</span>
+            <span class="edit-inline-value"><input id="text-scale" type="number" min="60" max="160" step="1" value="100" /> %</span>
+          </label>
+          <p class="edit-help" data-editor-text="autoFit">100% = otomatik sığdırma</p>
+          <label class="edit-sample-input" for="sample-text">
+            <span data-editor-text="sample">Örnek söz</span>
+            <textarea id="sample-text" rows="2" maxlength="260" spellcheck="false"></textarea>
+          </label>
+          <button type="button" id="play-preview" data-editor-text="play">Önizlemeyi oynat</button>
+          <output id="fit-status" class="edit-help"></output>
+        </fieldset>
+        <p id="edit-status" role="status"></p>
+      </aside>
+    </main>
   </body>
 </html>

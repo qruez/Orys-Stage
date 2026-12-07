@@ -1,263 +1,253 @@
-/* The editor wears the control window's ticket: stock-pink tags and a ticket-strip toolbar. */
-
-
 .editor {
-  --accent: oklch(0.8 0.09 20);
-  --accent-hover: oklch(0.85 0.075 20);
-  --accent-ink: oklch(0.2 0.025 20);
-  --accent-ink-2: oklch(0.38 0.06 20);
+  --accent: oklch(0.82 0.085 20);
+  --accent-ink: oklch(0.18 0.025 20);
   --ink: oklch(0.95 0.012 70);
-  --ink-2: oklch(0.75 0.016 50);
-  --panel: oklch(0.17 0.008 30);
-  --panel-2: oklch(0.215 0.01 30);
-  --panel-3: oklch(0.26 0.012 30);
+  --muted: oklch(0.75 0.016 50);
+  --panel: oklch(0.19 0.012 30);
+  --surface: oklch(0.24 0.013 30);
   --line: oklch(0.42 0.014 30);
   --display: "Big Shoulders Display Variable", "Bahnschrift", sans-serif;
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: oklch(0.145 0.009 30);
   color: var(--ink);
-  cursor: default;
-  user-select: none;
+  font: 0.9rem "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
-.editor ::selection {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* Dim the background slightly so the boxes read as the thing being edited. */
-.editor #background::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: oklch(0 0 0 / 0.28);
-}
-
-.edit-box {
-  outline: 1.5px dashed oklch(0.95 0.012 70 / 0.7);
-  outline-offset: 0;
-  border-radius: 6px;
-  cursor: grab;
-  touch-action: none;
-}
-
-.edit-box:focus-visible,
-.edit-box.is-dragging {
-  outline: 2px solid var(--accent);
-}
-
-.edit-box.is-dragging {
-  cursor: grabbing;
-}
-
-/* The now-playing card sits at the foot of its box: preview its shape there. */
-.vinyl-preview {
-  position: absolute;
-  inset: auto 0 0;
-  block-size: 34%;
-  border-radius: 1.2rem;
-  corner-shape: squircle;
-  background:
-    linear-gradient(90deg, oklch(0.62 0.2 15) 0 28%, transparent 28%),
-    linear-gradient(140deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.06));
-  background-size: 22% 70%, 100% 100%;
-  background-position: 6% 50%, 0 0;
-  background-repeat: no-repeat;
-  backdrop-filter: blur(18px);
-  border: 1px solid oklch(1 0 0 / 0.18);
-  box-shadow: 0 0.6rem 2rem oklch(0 0 0 / 0.45);
-}
-
-.lyrics-sample {
-  position: absolute;
-  inset: 0;
-}
-
-.lyrics-sample .lyrics-word {
-  opacity: 1;
-}
-
-.edit-label {
-  position: absolute;
-  inset-block-start: -1.9rem;
-  inset-inline-start: 0;
-  padding: 0.25rem 0.55rem 0.2rem;
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: 800 0.9rem/1 var(--display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px oklch(0 0 0 / 0.35);
-  pointer-events: none;
-}
-
-#vinyl .edit-label {
-  inset-inline-start: 50%;
-  translate: -50% 0;
-}
-
-.edit-handle {
-  position: absolute;
-  inset-block-end: -7px;
-  inset-inline-end: -7px;
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-ink), 0 1px 4px oklch(0 0 0 / 0.5);
-  cursor: nwse-resize;
-}
-
-#vinyl .edit-handle {
-  inset-block-end: 12%;
-  inset-inline-end: 12%;
-}
-
-/* A ticket strip: the pink stub names the scene, a perforation, then the actions. */
-.edit-toolbar {
-  position: fixed;
-  inset-block-end: 2.5rem;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  display: flex;
-  align-items: stretch;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 0.75rem 2.5rem -0.5rem oklch(0 0 0 / 0.6);
-}
-
-.edit-toolbar button {
-  align-self: center;
-  margin-inline-end: 0.4rem;
-  padding: 0.6rem 1.05rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel-2);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: translate 0.1s ease-out;
-}
-
-.edit-toolbar #reset {
-  margin-inline-start: 0.6rem;
-}
-
-.edit-toolbar #save {
-  margin-inline-end: 0.6rem;
-}
-
-.edit-toolbar button:hover {
-  background: var(--panel-3);
-}
-
-.edit-toolbar button:active {
-  translate: 0 1px;
-}
-
-.edit-toolbar button:focus-visible {
+.editor [hidden] { display: none; }
+.editor :is(button, input, select, textarea) { font: inherit; }
+.editor :is(button, input, select, textarea):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.edit-toolbar button.is-primary {
+.editor :is(button, select, input[type="checkbox"]) { cursor: pointer; }
+.editor button, .editor :is(input[type="number"], select, textarea) {
+  box-sizing: border-box;
+  min-block-size: 2.15rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.3rem 0.65rem;
+}
+.editor textarea { resize: vertical; }
+.editor input[type="checkbox"] { accent-color: var(--accent); }
+.editor button:disabled { cursor: default; opacity: 0.42; }
+.editor button:not(:disabled):hover { border-color: var(--accent); }
+.editor button:is(.is-primary, [aria-pressed="true"]) {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
+  font-weight: 650;
 }
 
-.edit-toolbar button.is-primary:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
+.edit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.2rem;
+  padding: 0.65rem 1rem;
+  background: var(--panel);
+  border-block-end: 1px solid var(--line);
 }
-
-.edit-hint {
-  position: fixed;
-  inset-block-end: 0.7rem;
-  inset-inline: 0;
-  margin: 0;
-  text-align: center;
-  font-size: 0.8rem;
-  color: oklch(0.95 0.012 70 / 0.8);
-  text-shadow: 0 1px 3px oklch(0 0 0 / 0.7);
+.edit-scene {
+  display: grid;
+  min-inline-size: 10rem;
+  gap: 0.15rem;
+  padding-inline-end: 1rem;
 }
+.edit-scene span { color: var(--muted); font-size: 0.72rem; }
+.edit-scene strong { font: 800 1.3rem/1.1 var(--display); }
+.edit-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-inline-start: auto; }
 
-/* The active scene, drawn still: its backdrop with the figure where it rests. */
-#scene-preview {
-  display: none;
+.edit-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(16rem, 26vw, 20rem);
+  min-block-size: 0;
+}
+.edit-canvas {
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.edit-stage-frame {
+  min-block-size: 0;
+  position: relative;
   overflow: hidden;
 }
-
-.editor[data-scene] #scene-preview {
-  display: block;
-}
-
-#scene-backdrop {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-
-#scene-figure {
+#edit-stage {
+  --view-scale: 1;
+  --ui-px: calc(1px / var(--view-scale));
   position: absolute;
+  inset: 50% auto auto 50%;
   translate: -50% -50%;
+  scale: var(--view-scale);
+  isolation: isolate;
+  background: oklch(0.21 0.012 30);
+  outline: calc(1 * var(--ui-px)) solid var(--line);
+  box-shadow: 0 calc(10 * var(--ui-px)) calc(36 * var(--ui-px)) rgb(0 0 0 / 0.45);
+  touch-action: none;
 }
-
-.editor[data-scene] #scene-preview::after {
+#edit-stage :is(.layer, .edit-box) { position: absolute; }
+#edit-stage :is(#background, #scene-preview) { overflow: hidden; pointer-events: none; }
+#edit-stage :is(#background, #scene-preview)::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: oklch(0 0 0 / 0.28);
+  background: rgb(0 0 0 / 0.25);
 }
+#scene-preview { display: none; }
+.editor[data-scene] #scene-preview { display: block; }
+#scene-backdrop { inline-size: 100%; block-size: 100%; object-fit: cover; }
+#scene-figure { position: absolute; translate: -50% -50%; }
 
-.edit-box[hidden] {
-  display: none;
-}
-
-/* Live previews of the widgets fill their boxes. */
-.edit-box .widget-preview {
+#edit-grid, #safe-area, .edit-guide {
   position: absolute;
+  pointer-events: none;
+}
+#edit-grid {
+  z-index: 2;
   inset: 0;
+  background-image:
+    repeating-linear-gradient(to right, rgb(255 255 255 / 0.11) 0 var(--ui-px), transparent var(--ui-px) var(--grid-step)),
+    repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.11) 0 var(--ui-px), transparent var(--ui-px) var(--grid-step));
 }
-
-.edit-scene {
-  position: relative;
-  display: grid;
-  align-content: center;
-  min-inline-size: 9rem;
-  max-inline-size: 16rem;
-  padding: 0.55rem 1.6rem 0.55rem 1rem;
-  background:
-    radial-gradient(circle 2.2px, var(--panel) 90%, transparent) right 0.45rem top 0 / 9px 9px repeat-y,
-    var(--accent);
-  color: var(--accent-ink);
+#safe-area {
+  z-index: 3;
+  inset: var(--safe-inset, 5%);
+  border: var(--ui-px) dashed oklch(0.87 0.14 85);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.32);
+  clip-path: inset(calc(-1 * var(--safe-inset-y)) calc(-1 * var(--safe-inset-x)));
 }
+.edit-guide { z-index: 20; background: oklch(0.88 0.13 195); }
+#guide-x { inset-block: 0; inline-size: var(--ui-px); }
+#guide-y { inset-inline: 0; block-size: var(--ui-px); }
 
-.edit-scene-label {
-  color: var(--accent-ink-2);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.editor #edit-stage .edit-box {
+  z-index: 4;
+  outline: var(--ui-px) dashed rgb(255 255 255 / 0.72);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
 }
-
-.edit-scene strong {
-  overflow: hidden;
-  font: 800 1.35rem/1.05 var(--display);
-  letter-spacing: 0.01em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
+.editor #edit-stage .edit-box.is-selected {
+  z-index: 10;
+  outline: calc(2 * var(--ui-px)) solid var(--accent);
+}
+.editor #edit-stage .edit-box:focus-visible {
+  outline: calc(2 * var(--ui-px)) solid white;
+  outline-offset: calc(2 * var(--ui-px));
+}
+.editor #edit-stage .edit-box.is-moving { cursor: grabbing; }
+.edit-box > :is(.edit-label, .widget-preview, .vinyl-preview, .lyrics-sample) { pointer-events: none; }
+.edit-box .widget-preview, .lyrics-sample { position: absolute; inset: 0; }
+.edit-box .lyrics-sample { overflow: clip; --accent: var(--lyric-glow, #f4b05c); }
+.edit-label {
+  position: absolute;
+  inset: auto auto 100% 0;
+  z-index: 1;
+  border-radius: calc(3 * var(--ui-px));
+  padding: calc(3 * var(--ui-px)) calc(6 * var(--ui-px));
+  background: rgb(18 15 16 / 0.88);
+  color: var(--ink);
+  font: 800 calc(12 * var(--ui-px))/1.15 var(--display);
   white-space: nowrap;
 }
+.is-selected > .edit-label { background: var(--accent); color: var(--accent-ink); }
+.vinyl-preview {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 34%;
+  border-radius: 9cqi;
+  background:
+    linear-gradient(90deg, oklch(0.62 0.2 15) 0 28%, transparent 28%) 6% 50% / 22% 70% no-repeat,
+    linear-gradient(140deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.07));
+  border: 1px solid rgb(255 255 255 / 0.2);
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .edit-box,
-  .edit-toolbar button {
-    transition: none;
-  }
+.edit-grips {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  inline-size: max(100%, calc(48 * var(--ui-px)));
+  block-size: max(100%, calc(48 * var(--ui-px)));
+  pointer-events: none;
+  visibility: hidden;
+}
+.is-selected > .edit-grips { visibility: visible; }
+.edit-handle {
+  position: absolute;
+  left: var(--handle-x, 50%);
+  top: var(--handle-y, 50%);
+  translate: -50% -50%;
+  inline-size: calc(24 * var(--ui-px));
+  block-size: calc(24 * var(--ui-px));
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: var(--handle-cursor);
+}
+.edit-handle::after {
+  content: "";
+  inline-size: calc(8 * var(--ui-px));
+  block-size: calc(8 * var(--ui-px));
+  background: var(--accent);
+  border: var(--ui-px) solid var(--accent-ink);
+  border-radius: calc(2 * var(--ui-px));
+}
+.edit-handle:hover::after { background: white; }
+.edit-handle[data-grip*="n"] { --handle-y: 0%; }
+.edit-handle[data-grip*="s"] { --handle-y: 100%; }
+.edit-handle[data-grip*="w"] { --handle-x: 0%; }
+.edit-handle[data-grip*="e"] { --handle-x: 100%; }
+.edit-handle:is([data-grip="n"], [data-grip="s"]) { --handle-cursor: ns-resize; }
+.edit-handle:is([data-grip="e"], [data-grip="w"]) { --handle-cursor: ew-resize; }
+.edit-handle:is([data-grip="nw"], [data-grip="se"]) { --handle-cursor: nwse-resize; }
+.edit-handle:is([data-grip="ne"], [data-grip="sw"]) { --handle-cursor: nesw-resize; }
+
+.edit-canvas-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  padding: 0.55rem 1rem 0.8rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.edit-canvas-info p { margin: 0; }
+#stage-size { color: var(--ink); white-space: nowrap; }
+.edit-inspector {
+  min-block-size: 0;
+  overflow: auto;
+  background: var(--panel);
+  border-inline-start: 1px solid var(--line);
+  padding: 0.85rem 0.85rem 1rem;
+}
+.edit-inspector h1 { margin: 0 0 0.7rem; font: 800 1.55rem/1.1 var(--display); }
+.edit-inspector fieldset {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin: 0 0 0.65rem;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.edit-inspector legend { padding: 0 0.3rem; color: var(--muted); font-size: 0.76rem; font-weight: 650; }
+.edit-box-list, .edit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+.edit-box-list button { padding-inline: 0.3rem; }
+.edit-unit, .edit-option, .edit-inline-value { display: flex; align-items: center; gap: 0.35rem; }
+.edit-unit, .edit-option { justify-content: space-between; }
+.edit-fields label, .edit-sample-input { display: grid; gap: 0.25rem; min-inline-size: 0; }
+.edit-fields input { inline-size: 100%; }
+.edit-inline-value input { inline-size: 4.1rem; }
+.edit-check { display: inline-flex; align-items: center; min-block-size: 1.7rem; gap: 0.35rem; }
+.edit-help, #edit-status { color: var(--muted); font-size: 0.78rem; margin: 0; }
+#fit-status[data-tight] { color: oklch(0.88 0.13 85); }
+
+@media (max-width: 690px) {
+  .edit-workspace { grid-template-columns: 1fr; grid-template-rows: minmax(10rem, 45%) minmax(0, 1fr); }
+  .edit-inspector { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+  .edit-actions { margin-inline-start: 0; }
 }
