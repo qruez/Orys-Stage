@@ -31,6 +31,35 @@ const GHOST_SCALE_X = [1.14, 0.92, 1.08] as const;
 const GHOST_ROTATE_DEG = [2, -2, 2] as const;
 const GHOST_SHIFT_PX = [3, -3, 3] as const;
 const GHOST_STAGGER = 0.03;
+/** Liquid: an SVG displacement filter on the column whose strength peaks as the roll starts, then melts to zero. */
+const LIQUID_PX = 38;
+const LIQUID_SECONDS = 0.5;
+const LIQUID_ID = "reel-liquid";
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+interface LiquidFilter { displace: Element; turbulence: Element }
+
+/** One shared filter per document: low-frequency noise pushes the pixels about like a wobbling surface. */
+function liquidFilter(document: Document): LiquidFilter {
+  let svg: Element | null = document.getElementById(`${LIQUID_ID}-defs`);
+  if (!svg) {
+    svg = document.createElementNS(SVG_NS, "svg") as SVGSVGElement;
+    svg.id = `${LIQUID_ID}-defs`;
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    (svg as SVGSVGElement).style.position = "absolute";
+    svg.innerHTML = `<filter id="${LIQUID_ID}" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB">`
+      + `<feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="noise"/>`
+      + `<feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>`
+      + `</filter>`;
+    document.body.append(svg);
+  }
+  return {
+    turbulence: svg.querySelector("feTurbulence") as Element,
+    displace: svg.querySelector("feDisplacementMap") as Element,
+  };
+}
 
 /** A small sticker next to a word, only when the word matches. Keys are lower-case, letters only. */
 const STICKERS: Readonly<Record<string, string>> = {
@@ -228,7 +257,20 @@ export class Reel {
       }
       if (before.opacity > 0 || after.opacity > 0) this.warp(cell, timeline);
     });
-    if (timeline && !this.reduced) this.blur(centre, timeline);
+    if (timeline && !this.reduced) {
+      this.blur(centre, timeline);
+      this.liquid(timeline);
+    }
+  }
+
+  /** The column melts: displacement peaks at the start of the roll and flows out to nothing. */
+  private liquid(timeline: gsap.core.Timeline): void {
+    const { displace, turbulence } = liquidFilter(this.document);
+    this.column.style.filter = `url(#${LIQUID_ID})`;
+    timeline.fromTo(displace, { attr: { scale: LIQUID_PX } }, { attr: { scale: 0 }, duration: LIQUID_SECONDS, ease: "expo.out" }, 0);
+    timeline.fromTo(turbulence, { attr: { baseFrequency: "0.012 0.03" } },
+      { attr: { baseFrequency: "0.022 0.012" }, duration: LIQUID_SECONDS, ease: "sine.out" }, 0);
+    timeline.call(() => { this.column.style.filter = ""; }, [], LIQUID_SECONDS);
   }
 
   /** A word that changes slot stretches (entering the middle) or squashes (leaving the top), then settles. */
@@ -274,11 +316,16 @@ export class Reel {
         filter: "blur(0px)", duration: SETTLE_SECONDS, ease: "expo.out",
       }, 0);
     }
-    timeline.call(() => this.rest(), [], SETTLE_SECONDS);
+    timeline.call(() => this.restBlur(), [], SETTLE_SECONDS);
   }
 
   /** Remove any blur or will-change left by a roll that was killed or has finished. */
   private rest(): void {
+    this.column.style.filter = "";
+    this.restBlur();
+  }
+
+  private restBlur(): void {
     for (const row of this.blurred) {
       row.style.filter = "";
       row.style.willChange = "";
